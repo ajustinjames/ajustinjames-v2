@@ -136,9 +136,8 @@ describe("shouldKeepOriginal", () => {
 		inputBytes: 7_400,
 		outputBytes: 16_000,
 		resized: false,
-		stripMetadata: true,
+		stripMetadata: false,
 		hasExif: false,
-		hasMetadata: false,
 	};
 
 	it("keeps an original that re-encoding would only grow", () => {
@@ -148,28 +147,18 @@ describe("shouldKeepOriginal", () => {
 	it("uses the new file when anything else changed", () => {
 		expect(shouldKeepOriginal({ ...base, outputBytes: 5_000 })).toBe(false);
 		expect(shouldKeepOriginal({ ...base, resized: true })).toBe(false);
-		expect(shouldKeepOriginal({ ...base, hasExif: true })).toBe(false);
 		expect(shouldKeepOriginal({ ...base, outputMime: "image/jpeg" })).toBe(
 			false,
 		);
 	});
 
-	it("never hands back an original with metadata that should be removed", () => {
-		// XMP, IPTC or PNG text with no EXIF block.
-		expect(shouldKeepOriginal({ ...base, hasMetadata: true })).toBe(false);
+	it("re-encodes an original with EXIF so Orientation matches", () => {
+		expect(shouldKeepOriginal({ ...base, hasExif: true })).toBe(false);
 	});
 
-	it("can hand back an original with XMP when metadata is kept", () => {
-		expect(
-			shouldKeepOriginal({ ...base, stripMetadata: false, hasMetadata: true }),
-		).toBe(true);
-		expect(
-			shouldKeepOriginal({
-				...base,
-				stripMetadata: false,
-				hasMetadata: true,
-				hasExif: true,
-			}),
-		).toBe(false);
+	it("never hands back the original when metadata should be removed", () => {
+		// Even a file that looks clean can hide data a scan misses, such as an
+		// unknown PNG chunk or a video appended after a JPEG.
+		expect(shouldKeepOriginal({ ...base, stripMetadata: true })).toBe(false);
 	});
 });

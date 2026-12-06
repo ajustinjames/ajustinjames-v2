@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { insertExif } from "./exif-write.ts";
 import {
+	findXmp,
 	hiddenDataKeys,
 	mergeFields,
 	parseXmp,
 	parseXmpCoordinate,
-	scanMetadata,
 } from "./metadata.ts";
 import {
 	fakeHeic,
@@ -74,58 +74,38 @@ function webpWith(type: string, data: Uint8Array): Uint8Array {
 	return concat(TINY_WEBP, chunk);
 }
 
-describe("scanMetadata", () => {
+describe("findXmp", () => {
 	it("finds nothing in plain files", () => {
-		expect(scanMetadata(fakeJpeg())).toEqual({ hasMetadata: false, xmp: null });
-		expect(scanMetadata(TINY_PNG)).toEqual({ hasMetadata: false, xmp: null });
-		expect(scanMetadata(TINY_WEBP)).toEqual({ hasMetadata: false, xmp: null });
+		expect(findXmp(fakeJpeg())).toBeNull();
+		expect(findXmp(TINY_PNG)).toBeNull();
+		expect(findXmp(TINY_WEBP)).toBeNull();
 	});
 
-	it("ignores colour profiles in a JPEG", () => {
+	it("skips other segments to find XMP in a JPEG", () => {
 		const icc = jpegWith(0xe2, text("ICC_PROFILE\0\x01\x01data"));
-		const adobe = jpegWith(0xee, text("Adobe\0\x64\0\0\0\0\x01"));
-		expect(scanMetadata(icc).hasMetadata).toBe(false);
-		expect(scanMetadata(adobe).hasMetadata).toBe(false);
-	});
-
-	it("finds EXIF, XMP, IPTC and comments in a JPEG", () => {
-		expect(scanMetadata(fakeJpeg(phoneTiff())).hasMetadata).toBe(true);
+		expect(findXmp(icc)).toBeNull();
+		expect(findXmp(fakeJpeg(phoneTiff()))).toBeNull();
 		expect(
-			scanMetadata(jpegWith(0xed, text("Photoshop 3.0\0 8BIM"))).hasMetadata,
-		).toBe(true);
-		expect(scanMetadata(jpegWith(0xfe, text("hello"))).hasMetadata).toBe(true);
-
-		const scan = scanMetadata(
-			jpegWith(0xe1, text(`http://ns.adobe.com/xap/1.0/\0${XMP}`)),
-		);
-		expect(scan.hasMetadata).toBe(true);
-		expect(scan.xmp).toBe(XMP);
+			findXmp(jpegWith(0xe1, text(`http://ns.adobe.com/xap/1.0/\0${XMP}`))),
+		).toBe(XMP);
 	});
 
-	it("finds text chunks and XMP in a PNG", () => {
-		expect(scanMetadata(pngWith("tEXt", text("Comment\0hi"))).hasMetadata).toBe(
-			true,
-		);
-		const scan = scanMetadata(
-			pngWith("iTXt", text(`XML:com.adobe.xmp\0\0\0\0\0${XMP}`)),
-		);
-		expect(scan).toEqual({ hasMetadata: true, xmp: XMP });
-		const withExif = insertExif(TINY_PNG, phoneTiff());
-		expect(withExif && scanMetadata(withExif).hasMetadata).toBe(true);
+	it("finds XMP in a PNG iTXt chunk", () => {
+		expect(findXmp(pngWith("tEXt", text("Comment\0hi")))).toBeNull();
+		expect(
+			findXmp(pngWith("iTXt", text(`XML:com.adobe.xmp\0\0\0\0\0${XMP}`))),
+		).toBe(XMP);
 	});
 
-	it("finds EXIF and XMP in a WebP", () => {
+	it("finds XMP in a WebP", () => {
 		const withExif = insertExif(TINY_WEBP, phoneTiff());
-		expect(withExif && scanMetadata(withExif).hasMetadata).toBe(true);
-		expect(scanMetadata(webpWith("XMP ", text(XMP)))).toEqual({
-			hasMetadata: true,
-			xmp: XMP,
-		});
+		expect(withExif && findXmp(withExif)).toBeNull();
+		expect(findXmp(webpWith("XMP ", text(XMP)))).toBe(XMP);
 	});
 
 	it("finds an XMP packet anywhere in a HEIC", () => {
 		const heic = concat(fakeHeic(phoneTiff()), text(XMP), new Uint8Array(40));
-		expect(scanMetadata(heic).xmp).toBe(XMP);
+		expect(findXmp(heic)).toBe(XMP);
 	});
 });
 

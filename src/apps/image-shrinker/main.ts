@@ -14,11 +14,11 @@ import {
 	withUprightOrientation,
 } from "./core/exif.ts";
 import {
+	findXmp,
 	type HiddenDataKey,
 	hiddenDataKeys,
 	mergeFields,
 	parseXmp,
-	scanMetadata,
 } from "./core/metadata.ts";
 import {
 	applyPreset,
@@ -112,8 +112,6 @@ interface Photo {
 	fields: ExifFields;
 	/** Panel items found in EXIF, the only block written back when kept. */
 	exifKeys: Set<HiddenDataKey>;
-	/** Any EXIF, XMP, IPTC or text metadata at all. */
-	hasMetadata: boolean;
 	/** Upright EXIF to write back when metadata is kept. */
 	tiff: Uint8Array | null;
 	srcWidth: number | null;
@@ -256,11 +254,10 @@ function showNotice(message: string | null): void {
 function readMetadata(bytes: Uint8Array): {
 	fields: ExifFields;
 	exifKeys: Set<HiddenDataKey>;
-	hasMetadata: boolean;
 	tiff: Uint8Array | null;
 } {
-	const scan = scanMetadata(bytes);
-	const xmpFields = scan.xmp ? parseXmp(scan.xmp) : {};
+	const xmp = findXmp(bytes);
+	const xmpFields = xmp ? parseXmp(xmp) : {};
 	const location = findExif(bytes);
 	let exifFields: ExifFields = {};
 	let tiff: Uint8Array | null = null;
@@ -276,7 +273,6 @@ function readMetadata(bytes: Uint8Array): {
 	return {
 		fields: mergeFields(exifFields, xmpFields),
 		exifKeys: hiddenDataKeys(exifFields),
-		hasMetadata: scan.hasMetadata || tiff !== null,
 		tiff,
 	};
 }
@@ -291,7 +287,7 @@ async function addFiles(files: File[]): Promise<void> {
 			skipped.push(file.name || "A pasted file");
 			continue;
 		}
-		const { fields, exifKeys, hasMetadata, tiff } = readMetadata(bytes);
+		const { fields, exifKeys, tiff } = readMetadata(bytes);
 		const number = nextId++;
 		const photo: Photo = {
 			id: `photo-${number}`,
@@ -303,7 +299,6 @@ async function addFiles(files: File[]): Promise<void> {
 			originalUrl: URL.createObjectURL(file),
 			fields,
 			exifKeys,
-			hasMetadata,
 			tiff,
 			srcWidth: null,
 			srcHeight: null,
@@ -473,7 +468,6 @@ async function process(photo: Photo): Promise<void> {
 				result.width !== result.srcWidth || result.height !== result.srcHeight,
 			stripMetadata: settings.stripMetadata,
 			hasExif: photo.tiff !== null,
-			hasMetadata: photo.hasMetadata,
 		});
 		const blob = keepOriginal ? photo.file : result.blob;
 		photo.result = {
@@ -513,8 +507,8 @@ async function process(photo: Photo): Promise<void> {
 function keptItems(photo: Photo): Set<HiddenDataKey> {
 	const none = new Set<HiddenDataKey>();
 	if (photo.state === "done" && photo.result) {
-		// An original handed back keeps everything in it. With the switch on,
-		// that only happens to files with no metadata.
+		// An original handed back keeps everything in it. That only happens
+		// with the switch off.
 		if (photo.result.keptOriginal) return hiddenDataKeys(photo.fields);
 		return photo.result.metadataKept ? photo.exifKeys : none;
 	}

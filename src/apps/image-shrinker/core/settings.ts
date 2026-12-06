@@ -179,10 +179,12 @@ export function outputFileName(originalName: string, mime: string): string {
  * file is no smaller and the size and format didn't change. Re-encoding an
  * already tight PNG can make it bigger.
  *
- * When metadata is being removed, the original only qualifies if it carries
- * none at all (no EXIF, XMP, IPTC or text chunks). When it's being kept, an
- * original with EXIF still goes through the encoder so its Orientation tag
- * matches the upright pixels.
+ * Only when metadata is being kept. When it's being removed the new file is
+ * always used, even if it's bigger: files can hide data in places no scan
+ * here would catch (unknown chunks, trailers after the image, HEIC items),
+ * and re-encoding is the one way to be sure none of it survives. An original
+ * with EXIF also goes through the encoder, so its Orientation tag matches the
+ * upright pixels.
  */
 export function shouldKeepOriginal(input: {
 	inputMime: string;
@@ -192,13 +194,10 @@ export function shouldKeepOriginal(input: {
 	resized: boolean;
 	stripMetadata: boolean;
 	hasExif: boolean;
-	hasMetadata: boolean;
 }): boolean {
-	const metadataAllows = input.stripMetadata
-		? !input.hasMetadata && !input.hasExif
-		: !input.hasExif;
 	return (
-		metadataAllows &&
+		!input.stripMetadata &&
+		!input.hasExif &&
 		!input.resized &&
 		input.inputMime === input.outputMime &&
 		input.outputBytes >= input.inputBytes

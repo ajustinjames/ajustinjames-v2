@@ -1,18 +1,9 @@
 // Metadata beyond EXIF. Photos can also carry XMP (where editors and some
-// phones write GPS and camera details), IPTC and PNG text chunks. Re-encoding
-// drops all of it, but the app needs to know it's there: to show it in the
-// "Hidden data" panel, and so it never hands back an original file that still
-// has some when the user asked for it removed.
+// phones write GPS and camera details). Re-encoding drops it, but the "Hidden
+// data" panel reads it so it can show what's being removed.
 
 import type { ExifFields } from "./exif.ts";
 import { detectImageKind } from "./exif.ts";
-
-export interface MetadataScan {
-	/** The file carries EXIF, XMP, IPTC, comments or text chunks. */
-	hasMetadata: boolean;
-	/** The XMP packet, when there is one. */
-	xmp: string | null;
-}
 
 const ascii = (bytes: Uint8Array, start: number, length: number): string =>
 	String.fromCharCode(...bytes.subarray(start, start + length));
@@ -22,9 +13,7 @@ const utf8 = (bytes: Uint8Array): string =>
 
 const XMP_ID = "http://ns.adobe.com/xap/1.0/\0";
 
-function scanJpeg(bytes: Uint8Array): MetadataScan {
-	let hasMetadata = false;
-	let xmp: string | null = null;
+function scanJpeg(bytes: Uint8Array): string | null {
 	let pos = 2;
 	while (pos + 4 <= bytes.length) {
 		if (bytes[pos] !== 0xff) break;
@@ -42,28 +31,12 @@ function scanJpeg(bytes: Uint8Array): MetadataScan {
 		if (length < 2) break;
 		const dataStart = pos + 4;
 		const dataEnd = Math.min(bytes.length, pos + 2 + length);
-		const isApp = marker >= 0xe0 && marker <= 0xef;
-		if (isApp || marker === 0xfe) {
-			// Leave out the segments that only describe how to draw the pixels:
-			// JFIF (APP0), ICC colour profiles (APP2) and Adobe's colour flag
-			// (APP14). Everything else (EXIF, XMP, IPTC, MPF, comments) counts.
-			const id = ascii(bytes, dataStart, Math.min(12, dataEnd - dataStart));
-			const harmless =
-				(marker === 0xe0 && (id.startsWith("JFIF") || id.startsWith("JFXX"))) ||
-				(marker === 0xe2 && id.startsWith("ICC_PROFILE")) ||
-				(marker === 0xee && id.startsWith("Adobe"));
-			if (!harmless) hasMetadata = true;
-			if (
-				marker === 0xe1 &&
-				!xmp &&
-				ascii(bytes, dataStart, XMP_ID.length) === XMP_ID
-			) {
-				xmp = utf8(bytes.subarray(dataStart + XMP_ID.length, dataEnd));
-			}
+		if (marker === 0xe1 && ascii(bytes, dataStart, XMP_ID.length) === XMP_ID) {
+			return utf8(bytes.subarray(dataStart + XMP_ID.length, dataEnd));
 		}
 		pos += 2 + length;
 	}
-	return { hasMetadata, xmp };
+	return null;
 }
 
 const readU32BE = (bytes: Uint8Array, at: number): number =>
@@ -73,19 +46,14 @@ const readU32BE = (bytes: Uint8Array, at: number): number =>
 		bytes[at + 3]) >>>
 	0;
 
-const PNG_METADATA = new Set(["tEXt", "zTXt", "iTXt", "eXIf", "tIME"]);
-
-function scanPng(bytes: Uint8Array): MetadataScan {
-	let hasMetadata = false;
-	let xmp: string | null = null;
+function scanPng(bytes: Uint8Array): string | null {
 	let pos = 8;
 	while (pos + 12 <= bytes.length) {
 		const length = readU32BE(bytes, pos);
 		const type = ascii(bytes, pos + 4, 4);
 		const dataStart = pos + 8;
 		const dataEnd = Math.min(bytes.length, dataStart + length);
-		if (PNG_METADATA.has(type)) hasMetadata = true;
-		if (type === "iTXt" && !xmp) {
+		if (type === "iTXt") {
 			// keyword\0 compressed(1) method(1) language\0 translated\0 text
 			const data = bytes.subarray(dataStart, dataEnd);
 			const keywordEnd = data.indexOf(0);
@@ -97,20 +65,16 @@ function scanPng(bytes: Uint8Array): MetadataScan {
 				const languageEnd = data.indexOf(0, keywordEnd + 3);
 				const translatedEnd =
 					languageEnd === -1 ? -1 : data.indexOf(0, languageEnd + 1);
-				if (translatedEnd !== -1) {
-					xmp = utf8(data.subarray(translatedEnd + 1));
-				}
+				if (translatedEnd !== -1) return utf8(data.subarray(translatedEnd + 1));
 			}
 		}
 		if (type === "IEND") break;
 		pos = dataStart + length + 4;
 	}
-	return { hasMetadata, xmp };
+	return null;
 }
 
-function scanWebp(bytes: Uint8Array): MetadataScan {
-	let hasMetadata = false;
-	let xmp: string | null = null;
+function scanWebp(bytes: Uint8Array): string | null {
 	let pos = 12;
 	while (pos + 8 <= bytes.length) {
 		const type = ascii(bytes, pos, 4);
@@ -121,16 +85,14 @@ function scanWebp(bytes: Uint8Array): MetadataScan {
 				(bytes[pos + 7] << 24)) >>>
 			0;
 		const dataStart = pos + 8;
-		if (type === "EXIF") hasMetadata = true;
 		if (type === "XMP ") {
-			hasMetadata = true;
-			xmp ??= utf8(
+			return utf8(
 				bytes.subarray(dataStart, Math.min(bytes.length, dataStart + size)),
 			);
 		}
 		pos = dataStart + size + (size % 2);
 	}
-	return { hasMetadata, xmp };
+	return null;
 }
 
 const XMP_START = new TextEncoder().encode("<x:xmpmeta");
@@ -160,8 +122,8 @@ function scanAnywhere(bytes: Uint8Array): string | null {
 	return utf8(bytes.subarray(start, end + XMP_END.length));
 }
 
-/** Finds every kind of metadata the file carries, and its XMP packet. */
-export function scanMetadata(bytes: Uint8Array): MetadataScan {
+/** The file's XMP packet, when it has one. */
+export function findXmp(bytes: Uint8Array): string | null {
 	switch (detectImageKind(bytes)) {
 		case "jpeg":
 			return scanJpeg(bytes);
@@ -170,13 +132,10 @@ export function scanMetadata(bytes: Uint8Array): MetadataScan {
 		case "webp":
 			return scanWebp(bytes);
 		case "heic":
-		case "avif": {
-			// These are always re-encoded, so only the XMP matters.
-			const xmp = scanAnywhere(bytes);
-			return { hasMetadata: true, xmp };
-		}
+		case "avif":
+			return scanAnywhere(bytes);
 		default:
-			return { hasMetadata: false, xmp: null };
+			return null;
 	}
 }
 
