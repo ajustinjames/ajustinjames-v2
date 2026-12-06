@@ -17,6 +17,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@ajustinjames/glassline-components": "0.1.1",
     "@ajustinjames/glassline-tokens": "0.1.1",
     "@ajustinjames/hardline-components": "0.1.0",
     "@ajustinjames/hardline-tokens": "0.1.0",

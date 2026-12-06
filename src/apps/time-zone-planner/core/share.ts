@@ -213,7 +213,7 @@ export function icsFile(plan: Plan, now: number, title = "Meeting"): string {
 	const lines = [
 		"BEGIN:VCALENDAR",
 		"VERSION:2.0",
-		"PRODID:-//ajustinjames.com//Time Zone Planner//EN",
+		"PRODID:-//ajustinjames.com//Common Hours//EN",
 		"CALSCALE:GREGORIAN",
 		"METHOD:PUBLISH",
 		"BEGIN:VEVENT",

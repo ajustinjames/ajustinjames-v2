@@ -5,6 +5,7 @@ import {
 	betterFit,
 	cellAt,
 	clampStart,
+	columnForTime,
 	columnStart,
 	dayColumns,
 	meetingStatus,
@@ -161,5 +162,27 @@ describe("scoring and best fit", () => {
 		expect(clampStart(day, 23, 90)).toBe(22);
 		expect(clampStart(day, 23, 30)).toBe(23);
 		expect(clampStart(day, -2, 60)).toBe(0);
+	});
+});
+
+describe("columnForTime", () => {
+	const zone = "America/New_York";
+
+	it("finds the hour on an ordinary day", () => {
+		expect(columnForTime(dayColumns("2026-03-07", zone), zone, 9, 0)).toBe(9);
+	});
+
+	it("keeps the wall time across the spring-forward day", () => {
+		// 2 AM is skipped on Mar 8, so 9 AM is column 8, not 9.
+		const day = dayColumns("2026-03-08", zone);
+		expect(columnForTime(day, zone, 9, 0)).toBe(8);
+		expect(columnForTime(day, zone, 0, 0)).toBe(0);
+	});
+
+	it("keeps the wall time across the fall-back day", () => {
+		// 1 AM repeats on Nov 1, so 9 AM is column 10.
+		const day = dayColumns("2026-11-01", zone);
+		expect(columnForTime(day, zone, 9, 0)).toBe(10);
+		expect(columnForTime(day, zone, 1, 0)).toBe(1);
 	});
 });

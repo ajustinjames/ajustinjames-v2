@@ -1,4 +1,4 @@
-/* Time Zone Planner, in Glassline. Colors build on the --gl-alias-* tokens and
+/* Common Hours, in Glassline. Colors build on the --gl-alias-* tokens and
    switch with Glassline's own dark token file. The colorful backdrop the glass
    needs is scoped to the app's <main>, since AppLayout still draws the Hardline
    header and footer around it. */
@@ -7,7 +7,15 @@
 
 :root {
 	--tzp-ink: var(--gl-alias-text-main);
-	--tzp-muted: var(--gl-alias-text-muted);
+	/* Glassline's light muted text is about 3.3:1 on the glass; this keeps the
+	   same tone at 4.5:1 or better. Dark mode uses the token as is. */
+	--tzp-muted: color-mix(in srgb, var(--gl-alias-text-main) 70%, transparent);
+	/* The am/pm line inside tinted hour cells. */
+	--tzp-cell-sub: color-mix(
+		in srgb,
+		var(--gl-alias-text-main) 76%,
+		transparent
+	);
 	/* White text needs the pressed blue: white on #0a84ff is under 4.5:1. */
 	--tzp-accent: var(--gl-alias-action-bg-pressed);
 	--tzp-accent-text: var(--gl-alias-action-color-primary);
@@ -74,7 +82,19 @@
 }
 
 :root[data-theme="dark"] {
+	--tzp-muted: var(--gl-alias-text-muted);
+	--tzp-cell-sub: color-mix(
+		in srgb,
+		var(--gl-alias-text-main) 80%,
+		transparent
+	);
 	--tzp-accent: var(--gl-alias-action-bg-pressed);
+	/* Light text on the morning tint needs a darker tint than in light mode. */
+	--tzp-morning: color-mix(
+		in oklab,
+		var(--gl-alias-status-warning) 26%,
+		var(--gl-alias-surface-bg-strong)
+	);
 	--tzp-backdrop-base: color-mix(
 		in oklab,
 		var(--gl-global-color-ink) 70%,
@@ -140,7 +160,8 @@ body {
 	box-sizing: border-box;
 }
 
-:where(.tzp) button,
+/* Buttons inside <gl-btn> take their font and color from the component. */
+:where(.tzp) button:not(gl-btn > button),
 :where(.tzp) input {
 	font: inherit;
 	color: inherit;
@@ -271,8 +292,6 @@ body {
 
 /* --- Controls -------------------------------------------------------------- */
 
-.tzp-pill,
-.tzp-icon-btn,
 .tzp-segmented__btn,
 .tzp-date__input,
 .tzp-search__input {
@@ -289,8 +308,6 @@ body {
 		background-color var(--gl-alias-transition-smooth);
 }
 
-.tzp-pill,
-.tzp-icon-btn,
 .tzp-segmented__btn {
 	cursor: pointer;
 	font-size: var(--gl-alias-font-size-btn);
@@ -298,40 +315,35 @@ body {
 	letter-spacing: -0.01em;
 }
 
-.tzp-pill {
-	padding: 0 var(--gl-alias-action-padding-x-sm);
+/* <gl-btn> styles the button inside it. These only set sizes and the accent. */
+.tzp gl-btn {
+	flex: none;
+}
+
+.tzp gl-btn > button {
+	min-height: 2.5rem;
 	white-space: nowrap;
 }
 
-.tzp-pill:hover,
-.tzp-icon-btn:hover {
-	transform: translateY(-1px);
-	box-shadow: var(--gl-alias-shadow-1), var(--gl-alias-shadow-inset);
-}
-
-.tzp-pill:active,
-.tzp-icon-btn:active {
-	transform: translateY(0);
-	box-shadow: var(--gl-alias-shadow-0), var(--gl-alias-shadow-inset);
-}
-
-.tzp-pill--primary {
-	border-color: rgba(255, 255, 255, 0.25);
-	background-color: var(--tzp-accent);
-	color: var(--tzp-accent-text);
-}
-
-.tzp-pill--small {
+.tzp gl-btn[size="sm"] > button {
 	min-height: 2rem;
-	padding: 0 var(--gl-alias-space-3);
-	font-size: var(--gl-alias-font-size-btn-sm);
 }
 
 .tzp-icon-btn {
-	display: inline-grid;
-	place-items: center;
+	--gl-btn-padding-x: 0;
+	--gl-btn-padding-y: 0;
+}
+
+.tzp gl-btn.tzp-icon-btn > button {
+	justify-content: center;
 	width: 2.5rem;
-	padding: 0;
+}
+
+/* White text needs the pressed blue, and no sheen over it. */
+.tzp-primary {
+	--gl-btn-bg: var(--tzp-accent);
+	--gl-btn-color: var(--tzp-accent-text);
+	--gl-btn-sheen: none;
 }
 
 .tzp :focus-visible {
@@ -594,7 +606,8 @@ body {
 .tzp-label {
 	position: sticky;
 	left: 0;
-	z-index: 3;
+	/* Above the overlap buttons (3) and the capsule overlay (2). */
+	z-index: 4;
 	display: flex;
 	align-items: center;
 	gap: var(--gl-alias-space-2);
@@ -702,8 +715,11 @@ body {
 	white-space: nowrap;
 }
 
-.tzp-label__time + .tzp-label__offset::before {
-	content: " · ";
+/* Time and offset stack, so a long offset like UTC+12:45 never truncates. */
+.tzp-label__time,
+.tzp-label__offset {
+	display: block;
+	line-height: 1.25;
 }
 
 .tzp-label__remove {
@@ -750,16 +766,6 @@ body {
 
 	.tzp-label__meta {
 		font-size: 0.6875rem;
-		line-height: 1.25;
-	}
-
-	.tzp-label__time,
-	.tzp-label__offset {
-		display: block;
-	}
-
-	.tzp-label__time + .tzp-label__offset::before {
-		content: none;
 	}
 
 	.tzp-label__sun {
@@ -831,13 +837,20 @@ body {
 	letter-spacing: -0.02em;
 }
 
-.tzp-cell[data-period="night"] .tzp-cell__main {
+.tzp-cell__sub {
+	color: var(--tzp-cell-sub);
+	font-size: 0.6875rem;
+}
+
+.tzp-cell[data-period="night"] .tzp-cell__main,
+.tzp-cell[data-period="night"] .tzp-cell__sub {
 	color: var(--tzp-muted);
 }
 
-.tzp-cell__sub {
-	color: var(--tzp-muted);
-	font-size: 0.6875rem;
+/* Half- and quarter-hour zones: "10:30" has to fit a narrow column. */
+.tzp-cell[data-off-hour] .tzp-cell__main {
+	font-size: 0.75rem;
+	letter-spacing: -0.04em;
 }
 
 /* Local midnight: the date changes here, so the cell leads with the day. */
@@ -884,7 +897,8 @@ body {
 
 .tzp-count {
 	position: relative;
-	z-index: 2;
+	/* Over the capsule, so its frosting doesn't wash out the white-on-blue count. */
+	z-index: 3;
 	min-height: 2.5rem;
 	padding: 0;
 	border: 1px solid var(--tzp-hairline);
@@ -905,7 +919,6 @@ body {
 .tzp-count[data-best] {
 	border-color: rgba(255, 255, 255, 0.25);
 	background-color: var(--tzp-accent);
-	background-image: var(--gl-alias-action-sheen);
 	color: var(--tzp-accent-text);
 	box-shadow: var(--gl-alias-shadow-0);
 }

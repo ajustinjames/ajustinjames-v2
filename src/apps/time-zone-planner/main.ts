@@ -1,3 +1,4 @@
+import "@ajustinjames/glassline-components";
 import "./style.css";
 
 import {
@@ -24,6 +25,7 @@ import {
 	bestStart,
 	betterFit,
 	clampStart,
+	columnForTime,
 	columnStart,
 	type DayColumns,
 	type Duration,
@@ -172,24 +174,31 @@ function defaultColumn(): number {
 
 if (fromUrl?.time) {
 	const { hour, minute } = fromUrl.time;
-	const target = hour * 60 + minute;
-	let closest = 0;
-	let distance = Number.POSITIVE_INFINITY;
-	for (let column = 0; column < day.count; column++) {
-		const p = zonedParts(columnStart(day, column), home().zone);
-		const gap = Math.abs(p.hour * 60 + p.minute - target);
-		if (gap < distance) {
-			closest = column;
-			distance = gap;
-		}
-	}
-	state.column = clampStart(day, closest, state.duration);
+	state.column = clampStart(
+		day,
+		columnForTime(day, home().zone, hour, minute),
+		state.duration,
+	);
 } else {
 	state.column = defaultColumn();
 }
 
+/**
+ * Once the visitor changes what a shared link set up, drop the link's query so
+ * a reload shows their own saved cities and clock instead of the link's.
+ */
+function leaveSharedLink(): void {
+	if (!location.search) return;
+	try {
+		history.replaceState(history.state, "", location.pathname + location.hash);
+	} catch {
+		// Some sandboxed frames refuse; the link's state just wins on reload.
+	}
+}
+
 function saveCities(): void {
 	writeStorage(STORAGE_CITIES, JSON.stringify(state.cities));
+	leaveSharedLink();
 }
 
 function plan(): Plan {
@@ -292,6 +301,7 @@ function renderGrid(): void {
 			node.dataset.col = String(column);
 			node.dataset.period = cell.period;
 			if (cell.newDay) node.dataset.newDay = "true";
+			if (cell.minute) node.dataset.offHour = "true";
 			const { main, sub } = cellLabel(cell, state.clock);
 			node.append(
 				el("span", "tzp-cell__main", main),
@@ -311,6 +321,7 @@ function renderGrid(): void {
 		...counts.map((count, column) => {
 			const button = el("button", "tzp-count", String(count));
 			button.type = "button";
+			button.setAttribute("role", "radio");
 			button.dataset.col = String(column);
 			if (best.has(column)) button.dataset.best = "true";
 			if (count === 0) button.dataset.empty = "true";
@@ -343,7 +354,7 @@ function renderSelection(): void {
 	)) {
 		const column = Number(button.dataset.col);
 		const selected = column === state.column;
-		button.setAttribute("aria-pressed", String(selected));
+		button.setAttribute("aria-checked", String(selected));
 		button.tabIndex = selected ? 0 : -1;
 		button.dataset.inRange = String(
 			column >= state.column && column < state.column + state.duration / 60,
@@ -407,13 +418,16 @@ function renderSelection(): void {
 				`${formatTime(fitStart, h.zone, state.clock)} – ${formatTime(fitEnd, h.zone, state.clock)} · ${formatScore(fit.score.working, fit.score.total)}`,
 			),
 		);
-		const button = el("button", "tzp-pill tzp-pill--small", "Switch");
+		const shell = el("gl-btn");
+		shell.setAttribute("size", "sm");
+		const button = el("button", undefined, "Switch");
 		button.type = "button";
 		button.addEventListener("click", () => {
 			select(fit.column, true);
 		});
+		shell.append(button);
 		fitEl.dataset.state = "better";
-		fitEl.replaceChildren(text, button);
+		fitEl.replaceChildren(text, shell);
 	} else {
 		fitEl.dataset.state = "best";
 		fitEl.replaceChildren(
@@ -486,8 +500,16 @@ function select(column: number, scroll = false): void {
 }
 
 function setDate(date: DateKey): void {
-	if (!isDateKey(date)) return;
+	if (!isDateKey(date)) {
+		// A cleared or partial date: put the current one back.
+		syncControls();
+		return;
+	}
+	// Keep the selected time on the home clock, even across a DST change.
+	const { hour, minute } = zonedParts(selectedStart(), home().zone);
 	state.date = date;
+	day = dayColumns(state.date, home().zone);
+	state.column = columnForTime(day, home().zone, hour, minute);
 	syncControls();
 	renderGrid();
 }
@@ -728,6 +750,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>(
 		if (clock !== "12h" && clock !== "24h") return;
 		state.clock = clock;
 		writeStorage(STORAGE_CLOCK, clock);
+		leaveSharedLink();
 		syncControls();
 		renderGrid();
 	});

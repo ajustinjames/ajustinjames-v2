@@ -17,15 +17,21 @@ const app = getApp("time-zone-planner");
 
 			<section class="tzp-toolbar glass" aria-label="Date, clock and cities">
 				<div class="tzp-date">
-					<button id="tzp-prev" class="tzp-icon-btn" type="button" aria-label="Previous day">
-						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
-					</button>
+					<gl-btn class="tzp-icon-btn">
+						<button id="tzp-prev" type="button" aria-label="Previous day">
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+						</button>
+					</gl-btn>
 					<label class="visually-hidden" for="tzp-date">Date</label>
 					<input id="tzp-date" class="tzp-date__input" type="date" required />
-					<button id="tzp-next" class="tzp-icon-btn" type="button" aria-label="Next day">
-						<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
-					</button>
-					<button id="tzp-today" class="tzp-pill" type="button">Today</button>
+					<gl-btn class="tzp-icon-btn">
+						<button id="tzp-next" type="button" aria-label="Next day">
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+						</button>
+					</gl-btn>
+					<gl-btn>
+						<button id="tzp-today" type="button">Today</button>
+					</gl-btn>
 				</div>
 
 				<fieldset class="tzp-segmented">
@@ -77,7 +83,7 @@ const app = getApp("time-zone-planner");
 								<span class="tzp-label__name">Overlap</span>
 								<span class="tzp-label__meta">Working at each hour</span>
 							</div>
-							<div class="tzp-track" id="tzp-overlap"></div>
+							<div class="tzp-track" id="tzp-overlap" role="radiogroup" aria-label="Meeting start"></div>
 						</div>
 						<div class="tzp-overlay" aria-hidden="true">
 							<div class="tzp-capsule" id="tzp-capsule"></div>
@@ -108,9 +114,15 @@ const app = getApp("time-zone-planner");
 					<div class="tzp-fit" id="tzp-fit"></div>
 
 					<div class="tzp-share">
-						<button id="tzp-copy-text" class="tzp-pill" type="button">Copy times</button>
-						<button id="tzp-copy-link" class="tzp-pill" type="button">Copy link</button>
-						<button id="tzp-ics" class="tzp-pill tzp-pill--primary" type="button">Download .ics</button>
+						<gl-btn>
+							<button id="tzp-copy-text" type="button">Copy times</button>
+						</gl-btn>
+						<gl-btn>
+							<button id="tzp-copy-link" type="button">Copy link</button>
+						</gl-btn>
+						<gl-btn variant="primary" class="tzp-primary">
+							<button id="tzp-ics" type="button">Download .ics</button>
+						</gl-btn>
 					</div>
 					<p class="tzp-toast" id="tzp-toast" role="status"></p>
 				</div>

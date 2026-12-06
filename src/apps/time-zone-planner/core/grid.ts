@@ -53,6 +53,30 @@ export function columnStart(day: DayColumns, column: number): number {
 	return day.start + column * HOUR;
 }
 
+/**
+ * The column whose start is closest to `hour:minute` on the home clock, so a
+ * chosen time keeps its wall-clock reading when the date changes.
+ */
+export function columnForTime(
+	day: DayColumns,
+	zone: string,
+	hour: number,
+	minute: number,
+): number {
+	const target = hour * 60 + minute;
+	let closest = 0;
+	let distance = Number.POSITIVE_INFINITY;
+	for (let column = 0; column < day.count; column++) {
+		const p = zonedParts(columnStart(day, column), zone);
+		const gap = Math.abs(p.hour * 60 + p.minute - target);
+		if (gap < distance) {
+			closest = column;
+			distance = gap;
+		}
+	}
+	return closest;
+}
+
 export interface Cell {
 	instant: number;
 	hour: number;
