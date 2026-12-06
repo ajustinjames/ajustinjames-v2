@@ -7,13 +7,19 @@ import {
 	findExif,
 	formatExifDate,
 	formatGps,
-	hasHiddenData,
 	mimeForKind,
 	parseExif,
 	serialLabel,
 	tiffExtent,
 	withUprightOrientation,
 } from "./core/exif.ts";
+import {
+	type HiddenDataKey,
+	hiddenDataKeys,
+	mergeFields,
+	parseXmp,
+	scanMetadata,
+} from "./core/metadata.ts";
 import {
 	applyPreset,
 	clampQuality,
@@ -91,6 +97,8 @@ interface PhotoResult {
 	width: number;
 	height: number;
 	metadataKept: boolean;
+	/** The original file was handed back unchanged. */
+	keptOriginal: boolean;
 }
 
 interface Photo {
@@ -100,7 +108,12 @@ interface Photo {
 	inputMime: string;
 	isHeic: boolean;
 	originalUrl: string;
+	/** What the panel shows: EXIF, with XMP filling the gaps. */
 	fields: ExifFields;
+	/** Panel items found in EXIF, the only block written back when kept. */
+	exifKeys: Set<HiddenDataKey>;
+	/** Any EXIF, XMP, IPTC or text metadata at all. */
+	hasMetadata: boolean;
 	/** Upright EXIF to write back when metadata is kept. */
 	tiff: Uint8Array | null;
 	srcWidth: number | null;
@@ -240,20 +253,31 @@ function showNotice(message: string | null): void {
 	notice.textContent = message ?? "";
 }
 
-function readExif(bytes: Uint8Array): {
+function readMetadata(bytes: Uint8Array): {
 	fields: ExifFields;
+	exifKeys: Set<HiddenDataKey>;
+	hasMetadata: boolean;
 	tiff: Uint8Array | null;
 } {
+	const scan = scanMetadata(bytes);
+	const xmpFields = scan.xmp ? parseXmp(scan.xmp) : {};
 	const location = findExif(bytes);
-	if (!location) return { fields: {}, tiff: null };
-	const block = bytes.subarray(
-		location.offset,
-		location.offset + location.length,
-	);
-	const trimmed = block.slice(0, tiffExtent(block));
+	let exifFields: ExifFields = {};
+	let tiff: Uint8Array | null = null;
+	if (location) {
+		const block = bytes.subarray(
+			location.offset,
+			location.offset + location.length,
+		);
+		const trimmed = block.slice(0, tiffExtent(block));
+		exifFields = parseExif(trimmed);
+		tiff = withUprightOrientation(trimmed);
+	}
 	return {
-		fields: parseExif(trimmed),
-		tiff: withUprightOrientation(trimmed),
+		fields: mergeFields(exifFields, xmpFields),
+		exifKeys: hiddenDataKeys(exifFields),
+		hasMetadata: scan.hasMetadata || tiff !== null,
+		tiff,
 	};
 }
 
@@ -267,15 +291,19 @@ async function addFiles(files: File[]): Promise<void> {
 			skipped.push(file.name || "A pasted file");
 			continue;
 		}
-		const { fields, tiff } = readExif(bytes);
+		const { fields, exifKeys, hasMetadata, tiff } = readMetadata(bytes);
+		const number = nextId++;
 		const photo: Photo = {
-			id: `photo-${nextId++}`,
+			id: `photo-${number}`,
 			file,
-			name: file.name || `pasted-photo-${nextId}.png`,
+			name:
+				file.name || `pasted-photo-${number}.${kind === "jpeg" ? "jpg" : kind}`,
 			inputMime: mimeForKind(kind),
 			isHeic: kind === "heic",
 			originalUrl: URL.createObjectURL(file),
 			fields,
+			exifKeys,
+			hasMetadata,
 			tiff,
 			srcWidth: null,
 			srcHeight: null,
@@ -407,16 +435,20 @@ async function process(photo: Photo): Promise<void> {
 		wantThumb: !photo.thumbUrl,
 	};
 
-	const run = async (onPage: boolean) => {
-		const source = onPage ? await decodeOnPage(photo.file) : photo.file;
-		if (!source)
-			return { id: photo.id, job, ok: false, reason: "decode" } as const;
-		if (job !== photo.job || photo.removed) {
-			if (source instanceof ImageBitmap) source.close();
-			return null;
-		}
-		return processor.run({ ...request, source });
-	};
+	const stale = () => job !== photo.job || photo.removed;
+	// The photo is decoded only when its turn in the queue comes.
+	const run = (onPage: boolean) =>
+		processor.run(photo.id, async () => {
+			if (stale()) return null;
+			const source = onPage ? await decodeOnPage(photo.file) : photo.file;
+			if (!source)
+				return { id: photo.id, job, ok: false, reason: "decode" } as const;
+			if (stale()) {
+				if (source instanceof ImageBitmap) source.close();
+				return null;
+			}
+			return { ...request, source };
+		});
 
 	let result = await run(photo.decodeOnPage);
 	if (
@@ -439,7 +471,9 @@ async function process(photo: Photo): Promise<void> {
 			outputBytes: result.blob.size,
 			resized:
 				result.width !== result.srcWidth || result.height !== result.srcHeight,
+			stripMetadata: settings.stripMetadata,
 			hasExif: photo.tiff !== null,
+			hasMetadata: photo.hasMetadata,
 		});
 		const blob = keepOriginal ? photo.file : result.blob;
 		photo.result = {
@@ -449,6 +483,7 @@ async function process(photo: Photo): Promise<void> {
 			width: result.width,
 			height: result.height,
 			metadataKept: result.metadataKept,
+			keptOriginal: keepOriginal,
 		};
 		photo.srcWidth = result.srcWidth;
 		photo.srcHeight = result.srcHeight;
@@ -474,13 +509,19 @@ async function process(photo: Photo): Promise<void> {
 // ---------------------------------------------------------------------------
 // Rendering
 
-/** Whether metadata found in this photo ends up in the new file. */
-function metadataKept(photo: Photo): boolean {
-	if (photo.state === "done" && photo.result) return photo.result.metadataKept;
+/** Which of the panel's items end up in the new file. */
+function keptItems(photo: Photo): Set<HiddenDataKey> {
+	const none = new Set<HiddenDataKey>();
+	if (photo.state === "done" && photo.result) {
+		// An original handed back keeps everything in it. With the switch on,
+		// that only happens to files with no metadata.
+		if (photo.result.keptOriginal) return hiddenDataKeys(photo.fields);
+		return photo.result.metadataKept ? photo.exifKeys : none;
+	}
 	const mime = outputMime(settings.format, photo.inputMime, support);
-	return (
-		!settings.stripMetadata && mime !== "image/avif" && photo.tiff !== null
-	);
+	return !settings.stripMetadata && mime !== "image/avif"
+		? photo.exifKeys
+		: none;
 }
 
 function setPill(
@@ -554,8 +595,11 @@ function renderRow(photo: Photo): void {
 			Boolean(result && percentSaved(photo.file.size, result.blob.size) < 0),
 		);
 		meta.hidden = false;
-		if (!hasHiddenData(photo.fields)) setPill(meta, "No data found", "neutral");
-		else if (metadataKept(photo)) setPill(meta, "Data kept", "warn");
+		const found = hiddenDataKeys(photo.fields);
+		const kept = keptItems(photo);
+		if (!found.size) setPill(meta, "No data found", "neutral");
+		else if (kept.size === found.size) setPill(meta, "Data kept", "warn");
+		else if (kept.size) setPill(meta, "Some data kept", "warn");
 		else setPill(meta, "Data removed", "good");
 	}
 
@@ -636,16 +680,17 @@ function renderHiddenData(photo: Photo): void {
 		serial: serialLabel(fields),
 		date: fields.dateTaken ? formatExifDate(fields.dateTaken) : undefined,
 	};
-	const kept = metadataKept(photo);
+	const kept = keptItems(photo);
 	for (const item of hiddenData.querySelectorAll<HTMLElement>("[data-key]")) {
-		const value = values[item.dataset.key ?? ""];
+		const key = item.dataset.key as HiddenDataKey;
+		const value = values[key];
 		const valueNode = part(item, '[data-role="value"]');
 		const pill = part(item, '[data-role="status"]');
 		valueNode.textContent = value ?? "Not in this photo";
 		item.classList.toggle("is-missing", !value);
 		pill.hidden = !value;
 		if (value) {
-			if (kept) setPill(pill, "Kept", "warn");
+			if (kept.has(key)) setPill(pill, "Kept", "warn");
 			else setPill(pill, "Removed", "good");
 		}
 	}
@@ -736,7 +781,7 @@ downloadAll.addEventListener("click", async () => {
 			type: "application/zip",
 		});
 		const url = URL.createObjectURL(zip);
-		saveFile(url, "shrunk-photos.zip");
+		saveFile(url, "photo-trim.zip");
 		window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
 	} catch (error) {
 		showNotice(

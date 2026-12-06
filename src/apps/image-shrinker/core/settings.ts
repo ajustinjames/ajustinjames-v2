@@ -176,8 +176,13 @@ export function outputFileName(originalName: string, mime: string): string {
 
 /**
  * Whether to hand back the original file instead of the new one: when the new
- * file is no smaller, the size and format didn't change, and the original has
- * no EXIF to remove. Re-encoding an already tight PNG can make it bigger.
+ * file is no smaller and the size and format didn't change. Re-encoding an
+ * already tight PNG can make it bigger.
+ *
+ * When metadata is being removed, the original only qualifies if it carries
+ * none at all (no EXIF, XMP, IPTC or text chunks). When it's being kept, an
+ * original with EXIF still goes through the encoder so its Orientation tag
+ * matches the upright pixels.
  */
 export function shouldKeepOriginal(input: {
 	inputMime: string;
@@ -185,11 +190,16 @@ export function shouldKeepOriginal(input: {
 	inputBytes: number;
 	outputBytes: number;
 	resized: boolean;
+	stripMetadata: boolean;
 	hasExif: boolean;
+	hasMetadata: boolean;
 }): boolean {
+	const metadataAllows = input.stripMetadata
+		? !input.hasMetadata && !input.hasExif
+		: !input.hasExif;
 	return (
+		metadataAllows &&
 		!input.resized &&
-		!input.hasExif &&
 		input.inputMime === input.outputMime &&
 		input.outputBytes >= input.inputBytes
 	);

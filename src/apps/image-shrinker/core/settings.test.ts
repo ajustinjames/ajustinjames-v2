@@ -136,7 +136,9 @@ describe("shouldKeepOriginal", () => {
 		inputBytes: 7_400,
 		outputBytes: 16_000,
 		resized: false,
+		stripMetadata: true,
 		hasExif: false,
+		hasMetadata: false,
 	};
 
 	it("keeps an original that re-encoding would only grow", () => {
@@ -150,5 +152,24 @@ describe("shouldKeepOriginal", () => {
 		expect(shouldKeepOriginal({ ...base, outputMime: "image/jpeg" })).toBe(
 			false,
 		);
+	});
+
+	it("never hands back an original with metadata that should be removed", () => {
+		// XMP, IPTC or PNG text with no EXIF block.
+		expect(shouldKeepOriginal({ ...base, hasMetadata: true })).toBe(false);
+	});
+
+	it("can hand back an original with XMP when metadata is kept", () => {
+		expect(
+			shouldKeepOriginal({ ...base, stripMetadata: false, hasMetadata: true }),
+		).toBe(true);
+		expect(
+			shouldKeepOriginal({
+				...base,
+				stripMetadata: false,
+				hasMetadata: true,
+				hasExif: true,
+			}),
+		).toBe(false);
 	});
 });

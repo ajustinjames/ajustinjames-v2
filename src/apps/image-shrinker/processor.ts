@@ -1,6 +1,8 @@
 // Runs encode jobs one at a time in a worker, or on the page when the browser
 // can't encode off the main thread. A newer job for the same photo replaces
-// one that hasn't started yet.
+// one that hasn't started yet. Each job builds its request only when its turn
+// comes, so a batch that has to be decoded on the page (HEIC in Safari) holds
+// one full-size bitmap at a time rather than one per photo.
 
 import {
 	type EncodeRequest,
@@ -9,8 +11,15 @@ import {
 	hasOffscreenCanvas,
 } from "./encode.ts";
 
+/**
+ * Builds the request when the job starts. Returns a failed result when the
+ * photo can't be decoded, or null when the job is no longer wanted.
+ */
+export type PrepareJob = () => Promise<EncodeRequest | EncodeResult | null>;
+
 interface Queued {
-	request: EncodeRequest;
+	id: string;
+	prepare: PrepareJob;
 	resolve: (result: EncodeResult | null) => void;
 }
 
@@ -33,8 +42,9 @@ export class Processor {
 				this.#worker = null;
 				const running = this.#running;
 				this.#running = null;
-				if (running) this.#queue.unshift(running);
-				this.#next();
+				// A fresh entry, so a prepare still in flight for the old one stops.
+				if (running) this.#queue.unshift({ ...running });
+				void this.#next();
 			});
 		} catch {
 			this.#worker = null;
@@ -42,22 +52,18 @@ export class Processor {
 	}
 
 	/** Resolves with the result, or null if a newer job for the photo replaced it. */
-	run(request: EncodeRequest): Promise<EncodeResult | null> {
+	run(id: string, prepare: PrepareJob): Promise<EncodeResult | null> {
 		return new Promise((resolve) => {
-			this.#queue = this.#queue.filter((queued) => {
-				if (queued.request.id !== request.id) return true;
-				queued.resolve(null);
-				return false;
-			});
-			this.#queue.push({ request, resolve });
-			this.#next();
+			this.cancel(id);
+			this.#queue.push({ id, prepare, resolve });
+			void this.#next();
 		});
 	}
 
 	/** Drops queued jobs for a photo that was removed. */
 	cancel(id: string): void {
 		this.#queue = this.#queue.filter((queued) => {
-			if (queued.request.id !== id) return true;
+			if (queued.id !== id) return true;
 			queued.resolve(null);
 			return false;
 		});
@@ -67,12 +73,34 @@ export class Processor {
 		return this.#running !== null || this.#queue.length > 0;
 	}
 
-	#next(): void {
+	async #next(): Promise<void> {
 		if (this.#running) return;
 		const queued = this.#queue.shift();
 		if (!queued) return;
 		this.#running = queued;
-		const { request } = queued;
+		let request: EncodeRequest | EncodeResult | null;
+		try {
+			request = await queued.prepare();
+		} catch {
+			request = null;
+		}
+		if (this.#running !== queued) {
+			// The worker failed while this was preparing and the job was requeued.
+			if (
+				request &&
+				"source" in request &&
+				request.source instanceof ImageBitmap
+			) {
+				request.source.close();
+			}
+			return;
+		}
+		if (!request || "ok" in request) {
+			this.#running = null;
+			queued.resolve(request);
+			void this.#next();
+			return;
+		}
 		if (this.#worker) {
 			const transfer =
 				request.source instanceof ImageBitmap ? [request.source] : [];
@@ -86,6 +114,6 @@ export class Processor {
 		const running = this.#running;
 		this.#running = null;
 		running?.resolve(result);
-		this.#next();
+		void this.#next();
 	}
 }

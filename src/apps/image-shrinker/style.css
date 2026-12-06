@@ -1,4 +1,4 @@
-/* Image Shrinker, in the Glassline style. The site header and footer stay
+/* Photo Trim, in the Glassline style. The site header and footer stay
    Hardline; everything Glassline is scoped to .shrinker, the app's own area.
    Colors build on the --gl-alias-* tokens, which switch with the site theme
    through Glassline's dark token file. */
