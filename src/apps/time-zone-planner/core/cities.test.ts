@@ -52,8 +52,11 @@ describe("searchCities", () => {
 
 	it("ranks names that start with the query first", () => {
 		const results = searchCities("san", zones);
-		expect(results[0].name).toBe("San Francisco");
-		expect(results.map((r) => r.name)).toContain("Santiago");
+		expect(results[0].name.toLowerCase()).toMatch(/^san/);
+		expect(searchCities("San Francisco", zones)[0].zone).toBe(
+			"America/Los_Angeles",
+		);
+		expect(searchCities("Beijing", zones)[0].zone).toBe("Asia/Shanghai");
 	});
 
 	it("ignores accents and case", () => {

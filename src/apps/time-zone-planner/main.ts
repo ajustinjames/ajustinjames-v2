@@ -50,9 +50,9 @@ import {
 	type DateKey,
 	dateKeyAt,
 	formatOffset,
-	HOUR,
 	isDateKey,
 	isValidZone,
+	MINUTE,
 	offsetMinutes,
 	zonedParts,
 } from "./core/zones.ts";
@@ -166,8 +166,8 @@ function selectedStart(): number {
 function defaultColumn(): number {
 	const now = Date.now();
 	const near =
-		now >= day.start && now < day.start + day.count * HOUR
-			? Math.floor((now - day.start) / HOUR)
+		now >= day.start && now < day.end
+			? Math.floor((now - day.start) / day.step)
 			: 9;
 	return bestStart(day, state.duration, zoneList(), near).column;
 }
@@ -347,7 +347,10 @@ function renderSelection(): void {
 	const start = selectedStart();
 	const zs = zoneList();
 	gridEl.style.setProperty("--start", String(state.column));
-	gridEl.style.setProperty("--len", String(state.duration / 60));
+	gridEl.style.setProperty(
+		"--len",
+		String((state.duration * MINUTE) / day.step),
+	);
 
 	for (const button of overlapEl.querySelectorAll<HTMLButtonElement>(
 		".tzp-count",
@@ -357,7 +360,8 @@ function renderSelection(): void {
 		button.setAttribute("aria-checked", String(selected));
 		button.tabIndex = selected ? 0 : -1;
 		button.dataset.inRange = String(
-			column >= state.column && column < state.column + state.duration / 60,
+			column >= state.column &&
+				column < state.column + (state.duration * MINUTE) / day.step,
 		);
 	}
 
@@ -438,7 +442,7 @@ function renderSelection(): void {
 
 function renderNow(): void {
 	const now = Date.now();
-	const offset = (now - day.start) / HOUR;
+	const offset = (now - day.start) / day.step;
 	const visible = offset >= 0 && offset < day.count;
 	nowEl.hidden = !visible;
 	if (visible) gridEl.style.setProperty("--now", String(offset));
@@ -448,7 +452,7 @@ function scrollToSelection(smooth: boolean): void {
 	// Measure the hour buttons, not the capsule, which may still be sliding.
 	const first = overlapEl.querySelector(`[data-col="${state.column}"]`);
 	const last = overlapEl.querySelector(
-		`[data-col="${Math.min(day.count - 1, state.column + Math.ceil(state.duration / 60) - 1)}"]`,
+		`[data-col="${Math.min(day.count - 1, state.column + Math.ceil((state.duration * MINUTE) / day.step) - 1)}"]`,
 	);
 	if (!first || !last) return;
 	const left = first.getBoundingClientRect().left;
@@ -521,7 +525,7 @@ function makeHome(index: number): void {
 	state.cities.unshift(city);
 	// Keep the same date on the new home's clock, and the same moment if it's on it.
 	day = dayColumns(state.date, city.zone);
-	const column = Math.round((previousStart - day.start) / HOUR);
+	const column = Math.round((previousStart - day.start) / day.step);
 	state.column = column >= 0 && column < day.count ? column : defaultColumn();
 	saveCities();
 	renderGrid();
@@ -538,7 +542,7 @@ function removeCity(index: number): void {
 	state.cities.splice(index, 1);
 	if (wasHome) {
 		day = dayColumns(state.date, home().zone);
-		const column = Math.round((previousStart - day.start) / HOUR);
+		const column = Math.round((previousStart - day.start) / day.step);
 		state.column = column >= 0 && column < day.count ? column : defaultColumn();
 	}
 	saveCities();

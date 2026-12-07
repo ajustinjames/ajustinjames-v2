@@ -8,6 +8,7 @@ import {
 	MINUTE,
 	startOfDay,
 	zonedParts,
+	zonedTimeToInstant,
 } from "./zones.ts";
 
 export type Period = "working" | "morning" | "evening" | "night";
@@ -40,17 +41,27 @@ export interface DayColumns {
 	start: number;
 	/** Hour columns in the home day: 24, or 23 / 25 on daylight-saving days. */
 	count: number;
+	step: number;
+	end: number;
 }
 
 /** The hour columns for `date` on the home city's clock. */
 export function dayColumns(date: DateKey, homeZone: string): DayColumns {
 	const start = startOfDay(date, homeZone);
 	const end = startOfDay(addDays(date, 1), homeZone);
-	return { date, start, count: Math.max(1, Math.round((end - start) / HOUR)) };
+	// Use half-hour slots on days with a fractional-hour transition.
+	const step = (end - start) % HOUR === 0 ? HOUR : 30 * MINUTE;
+	return {
+		date,
+		start,
+		end,
+		step,
+		count: Math.max(1, Math.ceil((end - start) / step)),
+	};
 }
 
 export function columnStart(day: DayColumns, column: number): number {
-	return day.start + column * HOUR;
+	return day.start + column * day.step;
 }
 
 /**
@@ -63,18 +74,11 @@ export function columnForTime(
 	hour: number,
 	minute: number,
 ): number {
-	const target = hour * 60 + minute;
-	let closest = 0;
-	let distance = Number.POSITIVE_INFINITY;
-	for (let column = 0; column < day.count; column++) {
-		const p = zonedParts(columnStart(day, column), zone);
-		const gap = Math.abs(p.hour * 60 + p.minute - target);
-		if (gap < distance) {
-			closest = column;
-			distance = gap;
-		}
-	}
-	return closest;
+	const instant = zonedTimeToInstant(day.date, hour, minute, zone);
+	return Math.max(
+		0,
+		Math.min(day.count - 1, Math.round((instant - day.start) / day.step)),
+	);
 }
 
 export interface Cell {
@@ -89,9 +93,9 @@ export interface Cell {
 	newDay: boolean;
 }
 
-export function cellAt(instant: number, zone: string): Cell {
+export function cellAt(instant: number, zone: string, span = HOUR): Cell {
 	const p = zonedParts(instant, zone);
-	const mid = zonedParts(instant + 30 * MINUTE, zone);
+	const mid = zonedParts(instant + span / 2, zone);
 	return {
 		instant,
 		hour: p.hour,
@@ -105,7 +109,7 @@ export function cellAt(instant: number, zone: string): Cell {
 
 export function rowCells(day: DayColumns, zone: string): Cell[] {
 	return Array.from({ length: day.count }, (_, column) =>
-		cellAt(columnStart(day, column), zone),
+		cellAt(columnStart(day, column), zone, day.step),
 	);
 }
 
@@ -167,7 +171,10 @@ export function scoreMeeting(
 
 /** The last column a meeting of `duration` can start in and still end that day. */
 export function lastStartColumn(day: DayColumns, duration: number): number {
-	return Math.max(0, day.count - Math.ceil(duration / 60));
+	return Math.max(
+		0,
+		Math.floor((day.end - day.start - duration * MINUTE) / day.step),
+	);
 }
 
 export function clampStart(

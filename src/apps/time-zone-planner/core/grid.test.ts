@@ -186,3 +186,28 @@ describe("columnForTime", () => {
 		expect(columnForTime(day, zone, 1, 0)).toBe(1);
 	});
 });
+
+describe("Lord Howe half-hour transitions", () => {
+	const zone = "Australia/Lord_Howe";
+	it.each([
+		["2026-04-05", 49, 1, 30, "2026-04-04T14:30:00Z"],
+		["2026-10-04", 47, 2, 0, "2026-10-03T15:30:00Z"],
+	] as const)(
+		"covers %s through the last half hour",
+		(date, count, hour, minute, expected) => {
+			const day = dayColumns(date, zone);
+			expect(day.count).toBe(count);
+			expect(columnStart(day, columnForTime(day, zone, hour, minute))).toBe(
+				Date.parse(expected),
+			);
+			expect(
+				columnStart(day, clampStart(day, day.count, 90)) + 90 * 60000,
+			).toBe(day.end);
+			expect(rowCells(day, zone).at(-1)).toMatchObject({
+				date,
+				hour: 23,
+				minute: 30,
+			});
+		},
+	);
+});

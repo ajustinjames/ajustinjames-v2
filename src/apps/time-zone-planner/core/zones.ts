@@ -1,3 +1,4 @@
+import { Temporal } from "@js-temporal/polyfill";
 // Time zone math built on Intl.DateTimeFormat with IANA zone names. Offsets are
 // always looked up for a given instant, so daylight saving time follows the
 // chosen date instead of a fixed offset.
@@ -70,17 +71,10 @@ export function zonedParts(instant: number, zone: string): ZonedParts {
 
 /** Minutes ahead of UTC in `zone` at `instant`, e.g. 345 for Nepal. */
 export function offsetMinutes(instant: number, zone: string): number {
-	const p = zonedParts(instant, zone);
-	const asUtc = Date.UTC(
-		p.year,
-		p.month - 1,
-		p.day,
-		p.hour,
-		p.minute,
-		p.second,
+	return Math.round(
+		Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(zone)
+			.offsetNanoseconds / 60_000_000_000,
 	);
-	const wholeSeconds = Math.floor(instant / 1000) * 1000;
-	return Math.round((asUtc - wholeSeconds) / MINUTE);
 }
 
 /** "UTC+5:45", "UTC−3", "UTC". Uses a real minus sign. */
@@ -150,34 +144,15 @@ export function zonedTimeToInstant(
 	minute: number,
 	zone: string,
 ): number {
-	const { year, month, day } = parseDateKey(key);
-	const guess = Date.UTC(year, month - 1, day, hour, minute);
-	const first = offsetMinutes(guess - 12 * HOUR, zone);
-	const second = offsetMinutes(guess + 12 * HOUR, zone);
-	// Try the offset from before any transition first, so a repeated time picks
-	// its first occurrence.
-	for (const offset of [first, second]) {
-		const instant = guess - offset * MINUTE;
-		if (offsetMinutes(instant, zone) === offset) return instant;
-	}
-	// The wall time doesn't exist (a spring-forward gap): use the offset from
-	// before the jump, which lands after it.
-	return guess - first * MINUTE;
+	return Temporal.ZonedDateTime.from(
+		{ ...parseDateKey(key), hour, minute, timeZone: zone },
+		{ disambiguation: "compatible" },
+	).epochMilliseconds;
 }
 
 /** The first instant of `key` in `zone`, even when midnight is skipped. */
 export function startOfDay(key: DateKey, zone: string): number {
-	let instant = zonedTimeToInstant(key, 0, 0, zone);
-	const local = dateKeyAt(instant, zone);
-	if (local < key) {
-		// Landed late on the day before: step forward to the day's first minute.
-		const p = zonedParts(instant, zone);
-		instant += (24 * 60 - (p.hour * 60 + p.minute)) * MINUTE - p.second * 1000;
-	} else if (local > key || zonedParts(instant, zone).hour !== 0) {
-		// Midnight doesn't exist that day; walk back to the start of the jump.
-		while (dateKeyAt(instant - MINUTE, zone) === key) instant -= MINUTE;
-	}
-	return instant;
+	return Temporal.PlainDate.from(key).toZonedDateTime(zone).epochMilliseconds;
 }
 
 export function weekdayName(weekday: number): string {
