@@ -2,6 +2,7 @@
 import { render } from 'astro:content';
 import type { GetStaticPaths, InferGetStaticPropsType } from 'astro';
 import BlogPostCard from '../../components/blog/BlogPostCard.astro';
+import BlogSearch from '../../components/blog/BlogSearch.astro';
 import Section from '../../components/Section.astro';
 import { blogDescription } from '../../data/site';
 import Layout from '../../layouts/Layout.astro';
@@ -49,6 +50,7 @@ function formatDate(date: Date): string {
 
 <Layout title="Blog" description={blogDescription}>
 	<Section eyebrow="Blog" title="Latest" description="Posts, notes, and links — the newest first." as="h1" width="narrow">
+		<BlogSearch />
 		<!-- biome-ignore lint/a11y/useSemanticElements: a fieldset would add default border/legend styling to this button row -->
 		<div class="filters" role="group" aria-label="Filter the stream by type" id="stream-filters">
 			{filters.map(({ label, type }) => (
@@ -153,6 +155,10 @@ function formatDate(date: Date): string {
 </Layout>
 
 <style>
+	:global([data-searching]) ~ :is(.filters, .stream, .pagination) {
+		display: none;
+	}
+
 	.filters {
 		display: flex;
 		flex-wrap: wrap;

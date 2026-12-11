@@ -24,7 +24,7 @@ const { post, prevPost, nextPost } = Astro.props;
 const { Content, headings } = await render(post);
 
 const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
-const postImage = new URL(post.data.image?.src?.src ?? "/og-default.png", Astro.site).href;
+const postImage = new URL(`/og/${post.id}.png`, Astro.site).href;
 
 const blogPostingSchema = {
 	"@context": "https://schema.org",
@@ -45,7 +45,7 @@ const blogPostingSchema = {
 };
 ---
 
-<MarkdownPostLayout frontmatter={post.data} rawContent={() => post.body ?? ''} headings={headings} prevPost={prevPost} nextPost={nextPost}>
+<MarkdownPostLayout frontmatter={post.data} image={postImage} rawContent={() => post.body ?? ''} headings={headings} prevPost={prevPost} nextPost={nextPost}>
 	<script is:inline type="application/ld+json" set:html={JSON.stringify(blogPostingSchema)} />
 	<Content />
 </MarkdownPostLayout>

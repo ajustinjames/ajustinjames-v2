@@ -7,7 +7,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && pagefind --site dist --glob 'posts/**/*.html'",
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
@@ -39,6 +39,9 @@
     "@iconify-json/fa6-solid": "^1.2.4",
     "@iconify-json/line-md": "^1.2.16",
     "@playwright/test": "1.65.2",
+    "@resvg/resvg-js": "^2.6.2",
+    "pagefind": "^1.6.0",
+    "satori": "^0.64.3",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }
