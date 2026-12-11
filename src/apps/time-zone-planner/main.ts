@@ -52,10 +52,13 @@ import {
 	formatOffset,
 	isDateKey,
 	isValidZone,
+	loadTemporal,
 	MINUTE,
 	offsetMinutes,
 	zonedParts,
 } from "./core/zones.ts";
+
+await loadTemporal();
 
 const STORAGE_CITIES = "tzp:cities";
 const STORAGE_CLOCK = "tzp:clock";

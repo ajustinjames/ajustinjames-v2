@@ -1,7 +1,25 @@
-import { Temporal } from "@js-temporal/polyfill";
-// Time zone math built on Intl.DateTimeFormat with IANA zone names. Offsets are
-// always looked up for a given instant, so daylight saving time follows the
-// chosen date instead of a fixed offset.
+// Time zone math built on Temporal and Intl.DateTimeFormat with IANA zone
+// names. Offsets are always looked up for a given instant, so daylight saving
+// time follows the chosen date instead of a fixed offset.
+
+type TemporalApi = typeof Temporal;
+
+// The browser's own Temporal when it has one. Otherwise `loadTemporal` fetches
+// the polyfill, so only browsers without Temporal download it.
+let temporalApi: TemporalApi | undefined =
+	"Temporal" in globalThis ? globalThis.Temporal : undefined;
+
+/** Makes Temporal available. Await it once before using this module. */
+export async function loadTemporal(): Promise<void> {
+	// The polyfill implements the same spec; its types differ only in detail.
+	temporalApi ??= (await import("@js-temporal/polyfill"))
+		.Temporal as unknown as TemporalApi;
+}
+
+function temporal(): TemporalApi {
+	if (!temporalApi) throw new Error("Await loadTemporal() first.");
+	return temporalApi;
+}
 
 export const MINUTE = 60_000;
 export const HOUR = 60 * MINUTE;
@@ -72,7 +90,7 @@ export function zonedParts(instant: number, zone: string): ZonedParts {
 /** Minutes ahead of UTC in `zone` at `instant`, e.g. 345 for Nepal. */
 export function offsetMinutes(instant: number, zone: string): number {
 	return Math.round(
-		Temporal.Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(zone)
+		temporal().Instant.fromEpochMilliseconds(instant).toZonedDateTimeISO(zone)
 			.offsetNanoseconds / 60_000_000_000,
 	);
 }
@@ -144,7 +162,7 @@ export function zonedTimeToInstant(
 	minute: number,
 	zone: string,
 ): number {
-	return Temporal.ZonedDateTime.from(
+	return temporal().ZonedDateTime.from(
 		{ ...parseDateKey(key), hour, minute, timeZone: zone },
 		{ disambiguation: "compatible" },
 	).epochMilliseconds;
@@ -152,7 +170,7 @@ export function zonedTimeToInstant(
 
 /** The first instant of `key` in `zone`, even when midnight is skipped. */
 export function startOfDay(key: DateKey, zone: string): number {
-	return Temporal.PlainDate.from(key).toZonedDateTime(zone).epochMilliseconds;
+	return temporal().PlainDate.from(key).toZonedDateTime(zone).epochMilliseconds;
 }
 
 export function weekdayName(weekday: number): string {
