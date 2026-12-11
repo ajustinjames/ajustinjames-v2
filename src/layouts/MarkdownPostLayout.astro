@@ -15,7 +15,6 @@ interface PostLink {
 }
 
 interface Props {
-	image: string;
 	frontmatter: CollectionEntry<'blog'>['data'];
 	rawContent: () => string;
 	headings?: MarkdownHeading[];
@@ -37,7 +36,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 <Layout
 	title={frontmatter.title}
 	description={frontmatter.description}
-	image={Astro.props.image}
+	image={frontmatter.image?.src?.src}
 	type="article"
 	publishedDate={frontmatter.pubDate?.toString()}
 >

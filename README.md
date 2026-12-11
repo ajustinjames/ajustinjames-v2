@@ -45,7 +45,7 @@ npm run dev
 npm run build
 ```
 
-The build generates per-post social images and indexes published posts with Pagefind. Use `npm run preview` after building to test search; the development server doesn't serve the generated index.
+The build indexes published posts with Pagefind. Use `npm run preview` after building to test search; the development server doesn't serve the generated index.
 
 ## 🧪 Testing
 

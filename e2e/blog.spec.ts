@@ -21,22 +21,6 @@ test("searches post bodies and restores the filtered stream", async ({
 	);
 });
 
-test("post metadata points to a generated social card", async ({ page }) => {
-	const slug = "2025/why-i-chose-astro";
-	await page.goto(`/posts/${slug}/`);
-	const image = `https://ajustinjames.com/og/${slug}.png`;
-	for (const selector of [
-		'meta[property="og:image"]',
-		'meta[name="twitter:image"]',
-	]) {
-		await expect(page.locator(selector)).toHaveAttribute("content", image);
-	}
-	const response = await page.request.get(new URL(image).pathname);
-	expect(response.headers()["content-type"]).toContain("image/png");
-	const png = await response.body();
-	expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
-});
-
 for (const colorScheme of ["light", "dark"] as const) {
 	test(`copies each feed URL on mobile in ${colorScheme} mode`, async ({
 		page,
