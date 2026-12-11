@@ -1,0 +1,1270 @@
+/* Common Hours, in Glassline. Colors build on the --gl-alias-* tokens and
+   switch with Glassline's own dark token file. The colorful backdrop the glass
+   needs is scoped to the app's <main>, since AppLayout still draws the Hardline
+   header and footer around it. */
+@import "@ajustinjames/glassline-tokens/css";
+@import "@ajustinjames/glassline-tokens/css-dark";
+
+:root {
+	--tzp-ink: var(--gl-alias-text-main);
+	/* Glassline's light muted text is about 3.3:1 on the glass; this keeps the
+	   same tone at 4.5:1 or better. Dark mode uses the token as is. */
+	--tzp-muted: color-mix(in srgb, var(--gl-alias-text-main) 70%, transparent);
+	/* The am/pm line inside tinted hour cells. */
+	--tzp-cell-sub: color-mix(
+		in srgb,
+		var(--gl-alias-text-main) 76%,
+		transparent
+	);
+	/* White text needs the pressed blue: white on #0a84ff is under 4.5:1. */
+	--tzp-accent: var(--gl-alias-action-bg-pressed);
+	--tzp-accent-text: var(--gl-alias-action-color-primary);
+	--tzp-accent-ring: var(--gl-alias-shadow-accent);
+	--tzp-backdrop-base: var(--gl-global-color-bg);
+	--tzp-glow-a: color-mix(in oklab, var(--gl-global-color-accent) 55%, white);
+	--tzp-glow-b: color-mix(
+		in oklab,
+		color-mix(
+				in oklab,
+				var(--gl-global-color-error),
+				var(--gl-global-color-accent)
+			)
+			55%,
+		white
+	);
+	--tzp-glow-c: color-mix(in oklab, var(--gl-global-color-warning) 60%, white);
+	--tzp-glow-d: color-mix(in oklab, var(--gl-global-color-success) 45%, white);
+
+	--tzp-glass: var(--gl-alias-surface-bg);
+	--tzp-glass-strong: var(--gl-alias-surface-bg-strong);
+	--tzp-glass-thin: var(--gl-alias-surface-bg-alt);
+	--tzp-hairline: var(--gl-alias-surface-border);
+	--tzp-control: var(--gl-alias-action-bg);
+
+	/* Grid periods: tinted glass, so the backdrop still glows through. */
+	--tzp-working: color-mix(
+		in oklab,
+		var(--gl-alias-status-info) 30%,
+		var(--gl-alias-surface-bg-strong)
+	);
+	--tzp-morning: color-mix(
+		in oklab,
+		var(--gl-alias-status-warning) 42%,
+		var(--gl-alias-surface-bg-strong)
+	);
+	--tzp-evening: color-mix(
+		in oklab,
+		color-mix(
+				in oklab,
+				var(--gl-alias-status-error),
+				var(--gl-alias-status-info)
+			)
+			28%,
+		var(--gl-alias-surface-bg-strong)
+	);
+	--tzp-night: color-mix(
+		in oklab,
+		var(--gl-alias-text-main) 14%,
+		var(--gl-alias-surface-bg-alt)
+	);
+	--tzp-asleep: color-mix(
+		in oklab,
+		var(--gl-alias-text-main) 16%,
+		var(--gl-alias-surface-bg-strong)
+	);
+
+	/* Under the pinned labels, so hour cells don't show through as they scroll. */
+	--tzp-label-base: var(--tzp-backdrop-base);
+	--tzp-label-w: 10.25rem;
+	--tzp-col-min: 2.75rem;
+	--tzp-cell-h: 3rem;
+	--tzp-gap: 3px;
+}
+
+:root[data-theme="dark"] {
+	--tzp-muted: var(--gl-alias-text-muted);
+	--tzp-cell-sub: color-mix(
+		in srgb,
+		var(--gl-alias-text-main) 80%,
+		transparent
+	);
+	--tzp-accent: var(--gl-alias-action-bg-pressed);
+	/* Light text on the morning tint needs a darker tint than in light mode. */
+	--tzp-morning: color-mix(
+		in oklab,
+		var(--gl-alias-status-warning) 26%,
+		var(--gl-alias-surface-bg-strong)
+	);
+	--tzp-backdrop-base: color-mix(
+		in oklab,
+		var(--gl-global-color-ink) 70%,
+		black
+	);
+	--tzp-glow-a: color-mix(in oklab, var(--gl-global-color-accent) 55%, black);
+	--tzp-glow-b: color-mix(
+		in oklab,
+		color-mix(
+				in oklab,
+				var(--gl-global-color-error),
+				var(--gl-global-color-accent)
+			)
+			48%,
+		black
+	);
+	--tzp-glow-c: color-mix(in oklab, var(--gl-global-color-warning) 32%, black);
+	--tzp-glow-d: color-mix(in oklab, var(--gl-global-color-success) 30%, black);
+	--tzp-night: color-mix(in oklab, black 30%, var(--gl-alias-surface-bg-alt));
+	--tzp-asleep: color-mix(
+		in oklab,
+		var(--gl-alias-text-main) 12%,
+		var(--gl-alias-surface-bg-strong)
+	);
+}
+
+@media (min-width: 48rem) {
+	:root {
+		--tzp-label-w: 14rem;
+		--tzp-col-min: 2.6rem;
+	}
+}
+
+/* Wide enough to fit the whole day without scrolling. */
+@media (min-width: 80rem) {
+	:root {
+		--tzp-col-min: 2.25rem;
+	}
+
+	.tzp-cell__main {
+		font-size: 0.8125rem;
+	}
+}
+
+html,
+body {
+	background: var(--hl-alias-surface-bg-alt, #f0f0ec);
+}
+
+body {
+	margin: 0;
+	color: var(--tzp-ink);
+	font-family: var(--gl-alias-font-ui);
+	font-size: 1rem;
+	line-height: 1.5;
+	-webkit-font-smoothing: antialiased;
+}
+
+.tzp,
+.tzp *,
+.tzp *::before,
+.tzp *::after {
+	box-sizing: border-box;
+}
+
+/* Buttons inside <gl-btn> take their font and color from the component. */
+:where(.tzp) button:not(gl-btn > button),
+:where(.tzp) input {
+	font: inherit;
+	color: inherit;
+}
+
+:where(.tzp) h1,
+:where(.tzp) h2,
+:where(.tzp) p,
+:where(.tzp) ul {
+	margin: 0;
+}
+
+:where(.tzp) ul {
+	padding: 0;
+	list-style: none;
+}
+
+.tzp [hidden] {
+	/* biome-ignore lint/complexity/noImportantStyles: hidden must beat component display rules */
+	display: none !important;
+}
+
+.visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.tzp svg {
+	width: 1.125rem;
+	height: 1.125rem;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.7;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+/* --- Backdrop -------------------------------------------------------------- */
+
+.tzp {
+	position: relative;
+	isolation: isolate;
+	overflow: hidden;
+	background:
+		radial-gradient(60rem 40rem at 8% -10%, var(--tzp-glow-a), transparent 60%),
+		radial-gradient(48rem 36rem at 100% 0%, var(--tzp-glow-b), transparent 62%),
+		radial-gradient(44rem 36rem at 85% 95%, var(--tzp-glow-d), transparent 60%),
+		radial-gradient(40rem 32rem at 0% 100%, var(--tzp-glow-c), transparent 60%),
+		var(--tzp-backdrop-base);
+	color: var(--tzp-ink);
+}
+
+.tzp__shell {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--gl-alias-space-4);
+	width: min(100% - 1.5rem, 80rem);
+	margin: 0 auto;
+	padding: clamp(1.75rem, 5vw, 3.5rem) 0 clamp(2.5rem, 6vw, 4.5rem);
+}
+
+@media (min-width: 40rem) {
+	.tzp__shell {
+		width: min(100% - 3rem, 80rem);
+		gap: var(--gl-alias-space-6);
+	}
+}
+
+/* --- Glass ----------------------------------------------------------------- */
+
+.glass {
+	background-color: var(--tzp-glass);
+	background-image: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.18),
+		rgba(255, 255, 255, 0) 40%
+	);
+	border: var(--gl-alias-surface-border-width) solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-lg);
+	box-shadow: var(--gl-alias-shadow-1), var(--gl-alias-shadow-specular);
+	-webkit-backdrop-filter: var(--gl-alias-vibrancy-base);
+	backdrop-filter: var(--gl-alias-vibrancy-base);
+}
+
+:root[data-theme="dark"] .glass {
+	background-image: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.06),
+		rgba(255, 255, 255, 0) 40%
+	);
+}
+
+/* --- Header ---------------------------------------------------------------- */
+
+.tzp-header {
+	display: grid;
+	gap: var(--gl-alias-space-2);
+	padding-inline: var(--gl-alias-space-2);
+}
+
+.tzp-header__title {
+	font-size: clamp(2rem, 6.5vw, 3.5rem);
+	font-weight: var(--gl-alias-font-weight-bold);
+	line-height: 1.02;
+	letter-spacing: -0.035em;
+}
+
+.tzp-header__deck {
+	max-width: 38rem;
+	color: var(--tzp-muted);
+	font-size: clamp(1rem, 2.4vw, 1.15rem);
+}
+
+.tzp-eyebrow {
+	color: var(--tzp-muted);
+	font-size: var(--gl-alias-font-size-label);
+	font-weight: var(--gl-alias-font-weight-bold);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+/* --- Controls -------------------------------------------------------------- */
+
+.tzp-segmented__btn,
+.tzp-date__input,
+.tzp-search__input {
+	min-height: 2.5rem;
+	border: 1px solid var(--gl-alias-action-border);
+	border-radius: var(--gl-alias-radius-full);
+	background-color: var(--tzp-control);
+	background-image: var(--gl-alias-action-sheen);
+	color: var(--gl-alias-action-color);
+	box-shadow: var(--gl-alias-shadow-0), var(--gl-alias-shadow-inset);
+	transition:
+		transform var(--gl-alias-transition-snappy),
+		box-shadow var(--gl-alias-transition-smooth),
+		background-color var(--gl-alias-transition-smooth);
+}
+
+.tzp-segmented__btn {
+	cursor: pointer;
+	font-size: var(--gl-alias-font-size-btn);
+	font-weight: var(--gl-alias-font-weight-medium);
+	letter-spacing: -0.01em;
+}
+
+/* <gl-btn> styles the button inside it. These only set sizes and the accent. */
+.tzp gl-btn {
+	flex: none;
+}
+
+.tzp gl-btn > button {
+	min-height: 2.5rem;
+	white-space: nowrap;
+}
+
+.tzp gl-btn[size="sm"] > button {
+	min-height: 2rem;
+}
+
+.tzp-icon-btn {
+	--gl-btn-padding-x: 0;
+	--gl-btn-padding-y: 0;
+}
+
+.tzp gl-btn.tzp-icon-btn > button {
+	justify-content: center;
+	width: 2.5rem;
+}
+
+/* White text needs the pressed blue, and no sheen over it. */
+.tzp-primary {
+	--gl-btn-bg: var(--tzp-accent);
+	--gl-btn-color: var(--tzp-accent-text);
+	--gl-btn-sheen: none;
+}
+
+.tzp :focus-visible {
+	outline: 2px solid var(--tzp-accent);
+	outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .tzp :focus-visible {
+	outline-color: var(--gl-alias-status-info);
+}
+
+.tzp-segmented {
+	min-width: 0;
+	margin: 0;
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-full);
+	background: var(--tzp-glass-thin);
+	box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.tzp-segmented__btn {
+	min-height: 2.125rem;
+	padding: 0 var(--gl-alias-space-3);
+	border-color: transparent;
+	background: transparent;
+	box-shadow: none;
+	color: var(--tzp-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.tzp-segmented__btn[aria-pressed="true"] {
+	border-color: var(--gl-alias-action-border);
+	background-color: var(--gl-alias-surface-bg-strong);
+	background-image: var(--gl-alias-action-sheen);
+	color: var(--tzp-ink);
+	box-shadow: var(--gl-alias-shadow-0), var(--gl-alias-shadow-inset);
+}
+
+/* --- Toolbar --------------------------------------------------------------- */
+
+.tzp-toolbar {
+	position: relative;
+	z-index: 5;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--gl-alias-space-3);
+	padding: var(--gl-alias-space-3);
+	border-radius: var(--gl-alias-radius-lg);
+}
+
+.tzp-date {
+	display: flex;
+	align-items: center;
+	gap: var(--gl-alias-space-2);
+	flex: 1 1 100%;
+}
+
+.tzp-date__input {
+	flex: 1 1 0;
+	width: 0;
+	min-width: 0;
+	padding: 0 var(--gl-alias-space-4);
+	font-variant-numeric: tabular-nums;
+	color-scheme: light;
+}
+
+:root[data-theme="dark"] .tzp-date__input {
+	color-scheme: dark;
+}
+
+.tzp-search {
+	position: relative;
+	flex: 1 1 100%;
+}
+
+.tzp-search__icon {
+	position: absolute;
+	top: 50%;
+	left: 0.9rem;
+	color: var(--tzp-muted);
+	transform: translateY(-50%);
+	pointer-events: none;
+}
+
+.tzp-search__input {
+	width: 100%;
+	padding: 0 var(--gl-alias-space-4) 0 2.5rem;
+}
+
+.tzp-search__input::placeholder {
+	color: var(--tzp-muted);
+}
+
+.tzp-search__input:focus {
+	box-shadow: var(--tzp-accent-ring), var(--gl-alias-shadow-inset);
+	outline: none;
+}
+
+.tzp-search__results {
+	position: absolute;
+	top: calc(100% + 0.5rem);
+	right: 0;
+	left: 0;
+	max-height: 20rem;
+	overflow-y: auto;
+	padding: var(--gl-alias-space-1);
+	border: var(--gl-alias-surface-border-width) solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-md);
+	/* A nested backdrop-filter can't blur past the toolbar's glass, so the
+	   list sits on a solid base to stay readable over the grid. */
+	background:
+		linear-gradient(var(--tzp-glass-strong), var(--tzp-glass-strong)),
+		var(--tzp-label-base);
+	box-shadow: var(--gl-alias-shadow-2), var(--gl-alias-shadow-specular);
+}
+
+.tzp-result {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gl-alias-space-3);
+	padding: var(--gl-alias-space-2) var(--gl-alias-space-3);
+	border-radius: var(--gl-alias-radius-sm);
+	cursor: pointer;
+}
+
+.tzp-result[aria-selected="true"],
+.tzp-result:hover {
+	background: color-mix(in oklab, var(--gl-alias-status-info) 18%, transparent);
+}
+
+.tzp-result__text {
+	display: grid;
+	min-width: 0;
+}
+
+.tzp-result__name {
+	font-weight: var(--gl-alias-font-weight-bold);
+}
+
+.tzp-result__detail,
+.tzp-result__time {
+	overflow: hidden;
+	color: var(--tzp-muted);
+	font-size: var(--gl-alias-font-size-footnote);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tzp-result__time {
+	flex: none;
+	font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 48rem) {
+	.tzp-toolbar {
+		flex-wrap: nowrap;
+		border-radius: var(--gl-alias-radius-full);
+		padding: var(--gl-alias-space-2);
+	}
+
+	.tzp-date {
+		flex: none;
+	}
+
+	.tzp-date__input {
+		flex: none;
+		width: 11rem;
+	}
+
+	.tzp-search {
+		flex: 1 1 auto;
+	}
+}
+
+/* --- Board ----------------------------------------------------------------- */
+
+.tzp-board {
+	display: grid;
+	gap: var(--gl-alias-space-4);
+	min-width: 0;
+	padding: var(--gl-alias-space-4) 0 var(--gl-alias-space-4);
+}
+
+.tzp-board__head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	justify-content: space-between;
+	gap: var(--gl-alias-space-3);
+	padding-inline: var(--gl-alias-space-4);
+}
+
+.tzp-board__title {
+	font-size: 1.25rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+	letter-spacing: -0.02em;
+}
+
+.tzp-board__hint {
+	color: var(--tzp-muted);
+	font-size: var(--gl-alias-font-size-footnote);
+}
+
+@media (min-width: 48rem) {
+	.tzp-board {
+		padding-block: var(--gl-alias-space-6) var(--gl-alias-space-4);
+	}
+
+	.tzp-board__head {
+		padding-inline: var(--gl-alias-space-6);
+	}
+}
+
+/* The grid scrolls sideways under pinned row labels. */
+.tzp-scroll {
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: thin;
+	padding-bottom: var(--gl-alias-space-2);
+}
+
+.tzp-grid {
+	position: relative;
+	display: grid;
+	gap: var(--gl-alias-space-1);
+	min-width: calc(
+		var(--tzp-label-w) +
+		var(--cols, 24) *
+		var(--tzp-col-min) +
+		(var(--cols, 24) - 1) *
+		var(--tzp-gap) +
+		var(--gl-alias-space-2) +
+		var(--gl-alias-space-4)
+	);
+	padding-right: var(--gl-alias-space-4);
+}
+
+@media (min-width: 48rem) {
+	.tzp-grid {
+		padding-right: var(--gl-alias-space-6);
+	}
+}
+
+.tzp-grid__rows {
+	display: grid;
+	gap: var(--gl-alias-space-1);
+}
+
+.tzp-row {
+	display: grid;
+	grid-template-columns: var(--tzp-label-w) minmax(0, 1fr);
+	align-items: stretch;
+}
+
+.tzp-label {
+	position: sticky;
+	left: 0;
+	/* Above the overlap buttons (3) and the capsule overlay (2). */
+	z-index: 4;
+	display: flex;
+	align-items: center;
+	gap: var(--gl-alias-space-2);
+	min-width: 0;
+	padding: 0 var(--gl-alias-space-2) 0 var(--gl-alias-space-3);
+	border-radius: 0 var(--gl-alias-radius-md) var(--gl-alias-radius-md) 0;
+	background:
+		linear-gradient(var(--tzp-glass-strong), var(--tzp-glass-strong)),
+		var(--tzp-label-base);
+	-webkit-backdrop-filter: var(--gl-alias-vibrancy-strong);
+	backdrop-filter: var(--gl-alias-vibrancy-strong);
+	box-shadow: 6px 0 16px -10px rgba(0, 0, 0, 0.35);
+}
+
+@media (min-width: 48rem) {
+	.tzp-label {
+		padding-left: var(--gl-alias-space-6);
+	}
+}
+
+.tzp-label__sun {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: 1px solid transparent;
+	border-radius: var(--gl-alias-radius-full);
+	background: transparent;
+	cursor: pointer;
+	color: color-mix(in oklab, var(--gl-global-color-warning) 55%, #8a5a00);
+}
+
+.tzp-label__sun[data-daytime="false"] {
+	color: color-mix(in oklab, var(--gl-alias-status-info) 70%, var(--tzp-ink));
+}
+
+:root[data-theme="dark"] .tzp-label__sun {
+	color: var(--gl-alias-status-warning);
+}
+
+:root[data-theme="dark"] .tzp-label__sun[data-daytime="false"] {
+	color: var(--gl-alias-status-info);
+}
+
+.tzp-label__sun:hover {
+	border-color: var(--gl-alias-action-border);
+	background: var(--tzp-control);
+}
+
+.tzp-label__sun[aria-pressed="true"] {
+	border-color: var(--gl-alias-action-border);
+	background-color: var(--gl-alias-surface-bg-strong);
+	background-image: var(--gl-alias-action-sheen);
+	box-shadow:
+		0 0 0 2px var(--tzp-accent),
+		var(--gl-alias-shadow-inset);
+	cursor: default;
+}
+
+.tzp-label__text {
+	display: grid;
+	flex: 1 1 auto;
+	min-width: 0;
+	line-height: 1.2;
+}
+
+.tzp-label__name {
+	display: flex;
+	align-items: center;
+	gap: var(--gl-alias-space-1);
+	min-width: 0;
+	font-size: 0.875rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+	letter-spacing: -0.01em;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tzp-label__city {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.tzp-label__home {
+	flex: none;
+	padding: 0 0.375rem;
+	border-radius: var(--gl-alias-radius-full);
+	background: var(--tzp-accent);
+	color: var(--tzp-accent-text);
+	font-size: 0.625rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+	letter-spacing: 0.04em;
+	line-height: 1.5;
+	text-transform: uppercase;
+}
+
+.tzp-label__meta {
+	overflow: hidden;
+	color: var(--tzp-muted);
+	font-size: 0.75rem;
+	font-variant-numeric: tabular-nums;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Time and offset stack, so a long offset like UTC+12:45 never truncates. */
+.tzp-label__time,
+.tzp-label__offset {
+	display: block;
+	line-height: 1.25;
+}
+
+.tzp-label__remove {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: 0;
+	border: 0;
+	border-radius: var(--gl-alias-radius-full);
+	background: transparent;
+	color: var(--tzp-muted);
+	cursor: pointer;
+}
+
+.tzp-label__remove svg {
+	width: 0.875rem;
+	height: 0.875rem;
+}
+
+.tzp-label__remove:hover {
+	background: color-mix(
+		in oklab,
+		var(--gl-alias-status-error) 16%,
+		transparent
+	);
+	color: var(--tzp-ink);
+}
+
+@media (max-width: 47.99rem) {
+	.tzp-label {
+		gap: var(--gl-alias-space-1);
+		padding-left: var(--gl-alias-space-2);
+	}
+
+	.tzp-label__home {
+		display: none;
+	}
+
+	.tzp-label__name {
+		font-size: 0.8125rem;
+	}
+
+	.tzp-label__meta {
+		font-size: 0.6875rem;
+	}
+
+	.tzp-label__sun {
+		width: 1.75rem;
+		height: 1.75rem;
+	}
+
+	.tzp-label__remove {
+		width: 1.5rem;
+		height: 1.5rem;
+	}
+}
+
+.tzp-track {
+	padding-left: var(--gl-alias-space-2);
+	display: grid;
+	grid-template-columns: repeat(
+			var(--cols, 24),
+			minmax(var(--tzp-col-min), 1fr)
+		);
+	gap: var(--tzp-gap);
+}
+
+.tzp-cell {
+	display: grid;
+	align-content: center;
+	justify-items: center;
+	min-height: var(--tzp-cell-h);
+	border-radius: var(--gl-alias-radius-xs);
+	color: var(--tzp-ink);
+	cursor: pointer;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.1;
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+	transition: filter var(--gl-alias-transition-fast);
+}
+
+:root[data-theme="dark"] .tzp-cell {
+	box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.tzp-cell:hover {
+	filter: brightness(1.06) saturate(1.2);
+}
+
+.tzp-cell[data-period="working"],
+.tzp-swatch[data-period="working"] {
+	background: var(--tzp-working);
+}
+
+.tzp-cell[data-period="morning"],
+.tzp-swatch[data-period="morning"] {
+	background: var(--tzp-morning);
+}
+
+.tzp-cell[data-period="evening"],
+.tzp-swatch[data-period="evening"] {
+	background: var(--tzp-evening);
+}
+
+.tzp-cell[data-period="night"],
+.tzp-swatch[data-period="night"] {
+	background: var(--tzp-night);
+}
+
+.tzp-cell__main {
+	font-size: 0.875rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+	letter-spacing: -0.02em;
+}
+
+.tzp-cell__sub {
+	color: var(--tzp-cell-sub);
+	font-size: 0.6875rem;
+}
+
+.tzp-cell[data-period="night"] .tzp-cell__main,
+.tzp-cell[data-period="night"] .tzp-cell__sub {
+	color: var(--tzp-muted);
+}
+
+/* Half- and quarter-hour zones: "10:30" has to fit a narrow column. */
+.tzp-cell[data-off-hour] .tzp-cell__main {
+	font-size: 0.75rem;
+	letter-spacing: -0.04em;
+}
+
+/* Local midnight: the date changes here, so the cell leads with the day. */
+.tzp-cell[data-new-day] {
+	position: relative;
+	box-shadow:
+		inset 2px 0 0 var(--tzp-ink),
+		inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.tzp-cell[data-new-day] .tzp-cell__main {
+	color: var(--tzp-ink);
+	font-size: 0.75rem;
+	letter-spacing: 0.02em;
+	text-transform: uppercase;
+}
+
+.tzp-row[data-home] .tzp-label {
+	--tzp-home-tint: color-mix(
+		in oklab,
+		var(--gl-alias-status-info) 14%,
+		var(--tzp-glass-strong)
+	);
+	background:
+		linear-gradient(var(--tzp-home-tint), var(--tzp-home-tint)),
+		var(--tzp-label-base);
+}
+
+/* Overlap row. */
+.tzp-row--overlap {
+	margin-top: var(--gl-alias-space-2);
+}
+
+.tzp-label--overlap {
+	display: grid;
+	align-content: center;
+	gap: 0;
+	line-height: 1.2;
+}
+
+.tzp-label--overlap .tzp-label__name {
+	display: block;
+}
+
+.tzp-count {
+	position: relative;
+	/* Over the capsule, so its frosting doesn't wash out the white-on-blue count. */
+	z-index: 3;
+	min-height: 2.5rem;
+	padding: 0;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-full);
+	background: var(--tzp-glass-thin);
+	color: var(--tzp-ink);
+	cursor: pointer;
+	font-size: 0.875rem;
+	font-variant-numeric: tabular-nums;
+	font-weight: var(--gl-alias-font-weight-bold);
+}
+
+.tzp-count[data-empty] {
+	color: var(--tzp-muted);
+	font-weight: 400;
+}
+
+.tzp-count[data-best] {
+	border-color: rgba(255, 255, 255, 0.25);
+	background-color: var(--tzp-accent);
+	color: var(--tzp-accent-text);
+	box-shadow: var(--gl-alias-shadow-0);
+}
+
+.tzp-count:hover {
+	filter: brightness(1.05);
+}
+
+/* The selection capsule and the now line sit over the hour columns. */
+.tzp-overlay {
+	position: absolute;
+	inset: 0 var(--gl-alias-space-4) 0
+		calc(var(--tzp-label-w) + var(--gl-alias-space-2));
+	z-index: 2;
+	pointer-events: none;
+}
+
+@media (min-width: 48rem) {
+	.tzp-overlay {
+		right: var(--gl-alias-space-6);
+	}
+}
+
+.tzp-capsule {
+	position: absolute;
+	top: -4px;
+	bottom: -4px;
+	left: calc((100% + var(--tzp-gap)) * var(--start, 0) / var(--cols, 24) - 3px);
+	width: calc(
+		(100% + var(--tzp-gap)) *
+		var(--len, 1) /
+		var(--cols, 24) -
+		var(--tzp-gap) +
+		6px
+	);
+	border: 1.5px solid rgba(255, 255, 255, 0.95);
+	border-radius: var(--gl-alias-radius-md);
+	background: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.34),
+		rgba(255, 255, 255, 0.08) 45%,
+		rgba(255, 255, 255, 0.18)
+	);
+	box-shadow:
+		0 0 0 1.5px var(--tzp-accent),
+		0 12px 28px rgba(0, 40, 120, 0.22),
+		inset 0 1px 0 rgba(255, 255, 255, 0.9);
+	-webkit-backdrop-filter: saturate(170%) brightness(1.04);
+	backdrop-filter: saturate(170%) brightness(1.04);
+	transition:
+		left var(--gl-alias-transition-smooth),
+		width var(--gl-alias-transition-smooth);
+}
+
+:root[data-theme="dark"] .tzp-capsule {
+	border-color: rgba(255, 255, 255, 0.7);
+	background: linear-gradient(
+		180deg,
+		rgba(255, 255, 255, 0.2),
+		rgba(255, 255, 255, 0.04) 45%,
+		rgba(255, 255, 255, 0.1)
+	);
+	box-shadow:
+		0 0 0 1.5px var(--gl-alias-status-info),
+		0 12px 28px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 rgba(255, 255, 255, 0.5);
+	-webkit-backdrop-filter: saturate(160%) brightness(1.18);
+	backdrop-filter: saturate(160%) brightness(1.18);
+}
+
+.tzp-now {
+	position: absolute;
+	top: -8px;
+	bottom: -4px;
+	left: calc((100% + var(--tzp-gap)) * var(--now, 0) / var(--cols, 24) - 1px);
+	width: 2px;
+	border-radius: 1px;
+	background: var(--gl-alias-status-error);
+	box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+
+.tzp-now__dot {
+	position: absolute;
+	top: -3px;
+	left: 50%;
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--gl-alias-status-error);
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.8);
+	transform: translateX(-50%);
+}
+
+.tzp-legend {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--gl-alias-space-2) var(--gl-alias-space-4);
+	padding-inline: var(--gl-alias-space-4);
+	color: var(--tzp-muted);
+	font-size: var(--gl-alias-font-size-footnote);
+}
+
+@media (min-width: 48rem) {
+	.tzp-legend {
+		padding-inline: var(--gl-alias-space-6);
+	}
+}
+
+.tzp-legend li {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--gl-alias-space-2);
+}
+
+.tzp-swatch {
+	width: 0.875rem;
+	height: 0.875rem;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: 4px;
+}
+
+.tzp-swatch--now {
+	width: 2px;
+	border: 0;
+	border-radius: 1px;
+	background: var(--gl-alias-status-error);
+}
+
+/* --- Summary --------------------------------------------------------------- */
+
+.tzp-summary {
+	display: grid;
+	gap: var(--gl-alias-space-6);
+	padding: var(--gl-alias-space-6) var(--gl-alias-space-4);
+}
+
+@media (min-width: 64rem) {
+	.tzp-summary {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+		gap: var(--gl-alias-space-8);
+		padding: var(--gl-alias-space-8);
+	}
+}
+
+.tzp-summary__main {
+	display: grid;
+	align-content: start;
+	gap: var(--gl-alias-space-3);
+}
+
+.tzp-summary__time {
+	font-size: clamp(1.75rem, 5vw, 2.5rem);
+	font-weight: var(--gl-alias-font-weight-bold);
+	font-variant-numeric: tabular-nums;
+	letter-spacing: -0.03em;
+	line-height: 1.1;
+}
+
+.tzp-summary__zone {
+	display: block;
+	margin-top: var(--gl-alias-space-1);
+	color: var(--tzp-muted);
+	font-size: 0.9375rem;
+	font-weight: var(--gl-alias-font-weight-medium);
+	letter-spacing: -0.01em;
+}
+
+.tzp-summary__date {
+	color: var(--tzp-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.tzp-score {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--gl-alias-space-3);
+}
+
+.tzp-score__dots {
+	display: flex;
+	gap: 4px;
+}
+
+.tzp-score__dot {
+	width: 0.75rem;
+	height: 0.75rem;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: 50%;
+	background: var(--tzp-asleep);
+}
+
+.tzp-score__dot[data-status="working"] {
+	border-color: transparent;
+	background: var(--tzp-accent);
+}
+
+:root[data-theme="dark"] .tzp-score__dot[data-status="working"] {
+	background: var(--gl-alias-status-info);
+}
+
+.tzp-score__dot[data-status="early"] {
+	background: var(--tzp-morning);
+}
+
+.tzp-score__dot[data-status="evening"] {
+	background: var(--tzp-evening);
+}
+
+.tzp-score__text {
+	font-weight: var(--gl-alias-font-weight-bold);
+}
+
+.tzp-fit {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gl-alias-space-2) var(--gl-alias-space-3);
+	padding: var(--gl-alias-space-3) var(--gl-alias-space-3)
+		var(--gl-alias-space-3) var(--gl-alias-space-4);
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-md);
+	background: var(--tzp-glass-thin);
+	font-size: 0.9375rem;
+}
+
+.tzp-fit[data-state="better"] {
+	background: color-mix(
+		in oklab,
+		var(--gl-alias-status-info) 14%,
+		var(--tzp-glass-thin)
+	);
+}
+
+.tzp-fit[data-state="best"] {
+	color: var(--tzp-muted);
+}
+
+.tzp-fit__text {
+	flex: 1 1 14rem;
+	font-variant-numeric: tabular-nums;
+}
+
+.tzp-share {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--gl-alias-space-2);
+	margin-top: var(--gl-alias-space-2);
+}
+
+.tzp-toast {
+	min-height: 1.5rem;
+	color: var(--tzp-muted);
+	font-size: var(--gl-alias-font-size-footnote);
+	opacity: 0;
+	transition: opacity var(--gl-alias-transition-base);
+}
+
+.tzp-toast[data-visible="true"] {
+	opacity: 1;
+}
+
+.tzp-summary__cities {
+	display: grid;
+	align-content: start;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-md);
+	background: var(--tzp-glass-thin);
+	overflow: hidden;
+}
+
+.tzp-city {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	grid-template-areas:
+		"name status"
+		"time status";
+	align-items: center;
+	gap: 0 var(--gl-alias-space-3);
+	padding: var(--gl-alias-space-3) var(--gl-alias-space-4);
+}
+
+.tzp-city + .tzp-city {
+	border-top: 1px solid var(--tzp-hairline);
+}
+
+@media (min-width: 40rem) {
+	.tzp-city {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 5.5rem;
+		grid-template-areas: "name time status";
+	}
+}
+
+.tzp-city__name {
+	grid-area: name;
+	overflow: hidden;
+	font-weight: var(--gl-alias-font-weight-bold);
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tzp-city__time {
+	grid-area: time;
+	color: var(--tzp-muted);
+	font-variant-numeric: tabular-nums;
+}
+
+.tzp-city__day {
+	margin-left: var(--gl-alias-space-2);
+	padding: 0 0.375rem;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-full);
+	color: var(--tzp-ink);
+	font-size: 0.75rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+}
+
+.tzp-status {
+	grid-area: status;
+	justify-self: end;
+	padding: 0.125rem 0.625rem;
+	border: 1px solid var(--tzp-hairline);
+	border-radius: var(--gl-alias-radius-full);
+	background: var(--tzp-asleep);
+	font-size: 0.75rem;
+	font-weight: var(--gl-alias-font-weight-bold);
+}
+
+.tzp-status[data-status="working"] {
+	background: var(--tzp-working);
+}
+
+.tzp-status[data-status="early"] {
+	background: var(--tzp-morning);
+}
+
+.tzp-status[data-status="evening"] {
+	background: var(--tzp-evening);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tzp *,
+	.tzp *::before,
+	.tzp *::after {
+		/* biome-ignore lint/complexity/noImportantStyles: reduced motion must beat every transition */
+		transition: none !important;
+	}
+}

@@ -1,0 +1,138 @@
+---
+import { formatDuration } from "../../apps/time-zone-planner/core/format";
+import { DURATIONS } from "../../apps/time-zone-planner/core/grid";
+import { getApp } from "../../data/apps";
+import AppLayout from "../../layouts/AppLayout.astro";
+
+const app = getApp("time-zone-planner");
+---
+
+<AppLayout app={app}>
+	<main id="main-content" class="tzp">
+		<div class="tzp__shell">
+			<header class="tzp-header">
+				<h1 class="tzp-header__title">{app.name}</h1>
+				<p class="tzp-header__deck">Line up everyone's day on one grid and pick an hour that works. Your cities stay in this browser.</p>
+			</header>
+
+			<section class="tzp-toolbar glass" aria-label="Date, clock and cities">
+				<div class="tzp-date">
+					<gl-btn class="tzp-icon-btn">
+						<button id="tzp-prev" type="button" aria-label="Previous day">
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5 7 10l5.5 5.5" /></svg>
+						</button>
+					</gl-btn>
+					<label class="visually-hidden" for="tzp-date">Date</label>
+					<input id="tzp-date" class="tzp-date__input" type="date" required />
+					<gl-btn class="tzp-icon-btn">
+						<button id="tzp-next" type="button" aria-label="Next day">
+							<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4.5 13 10l-5.5 5.5" /></svg>
+						</button>
+					</gl-btn>
+					<gl-btn>
+						<button id="tzp-today" type="button">Today</button>
+					</gl-btn>
+				</div>
+
+				<fieldset class="tzp-segmented">
+					<legend class="visually-hidden">Clock</legend>
+					<button class="tzp-segmented__btn" type="button" data-clock="12h" aria-pressed="true">12h</button>
+					<button class="tzp-segmented__btn" type="button" data-clock="24h" aria-pressed="false">24h</button>
+				</fieldset>
+
+				<div class="tzp-search">
+					<label class="visually-hidden" for="tzp-search">Add a city or time zone</label>
+					<svg class="tzp-search__icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" /><path d="m12.5 12.5 4.5 4.5" /></svg>
+					<input
+						id="tzp-search"
+						class="tzp-search__input"
+						type="text"
+						role="combobox"
+						aria-autocomplete="list"
+						aria-expanded="false"
+						aria-controls="tzp-results"
+						autocomplete="off"
+						spellcheck="false"
+						placeholder="Add a city or time zone"
+					/>
+					<div id="tzp-results" class="tzp-search__results" role="listbox" aria-label="Cities and time zones" hidden></div>
+				</div>
+			</section>
+
+			<section class="tzp-board glass" aria-labelledby="tzp-board-title">
+				<div class="tzp-board__head">
+					<div>
+						<h2 id="tzp-board-title" class="tzp-board__title">Pick an hour</h2>
+						<p class="tzp-board__hint">Columns follow <span id="tzp-home-name">your</span> clock. Tap an hour to select it.</p>
+					</div>
+					<fieldset class="tzp-segmented">
+						<legend class="visually-hidden">Meeting length</legend>
+						{DURATIONS.map((minutes) => (
+							<button class="tzp-segmented__btn" type="button" data-duration={minutes} aria-pressed={minutes === 60 ? "true" : "false"}>
+								{formatDuration(minutes)}
+							</button>
+						))}
+					</fieldset>
+				</div>
+
+				<div class="tzp-scroll" id="tzp-scroll">
+					<div class="tzp-grid" id="tzp-grid">
+						<div class="tzp-grid__rows" id="tzp-rows"></div>
+						<div class="tzp-row tzp-row--overlap">
+							<div class="tzp-label tzp-label--overlap">
+								<span class="tzp-label__name">Overlap</span>
+								<span class="tzp-label__meta">Working at each hour</span>
+							</div>
+							<div class="tzp-track" id="tzp-overlap" role="radiogroup" aria-label="Meeting start"></div>
+						</div>
+						<div class="tzp-overlay" aria-hidden="true">
+							<div class="tzp-capsule" id="tzp-capsule"></div>
+							<div class="tzp-now" id="tzp-now" hidden><span class="tzp-now__dot"></span></div>
+						</div>
+					</div>
+				</div>
+
+				<ul class="tzp-legend" aria-label="Legend">
+					<li><span class="tzp-swatch" data-period="working"></span>Working 9–5</li>
+					<li><span class="tzp-swatch" data-period="morning"></span>Morning 7–9</li>
+					<li><span class="tzp-swatch" data-period="evening"></span>Evening 5–10</li>
+					<li><span class="tzp-swatch" data-period="night"></span>Night</li>
+					<li><span class="tzp-swatch tzp-swatch--now"></span>Now</li>
+				</ul>
+			</section>
+
+			<section class="tzp-summary glass" aria-labelledby="tzp-summary-title">
+				<div class="tzp-summary__main">
+					<h2 id="tzp-summary-title" class="tzp-eyebrow">Selected time</h2>
+					<p class="tzp-summary__time" id="tzp-sum-time"></p>
+					<p class="tzp-summary__date" id="tzp-sum-date"></p>
+					<div class="tzp-score">
+						<div class="tzp-score__dots" id="tzp-score-dots" aria-hidden="true"></div>
+						<p class="tzp-score__text" id="tzp-score-text" aria-live="polite"></p>
+					</div>
+
+					<div class="tzp-fit" id="tzp-fit"></div>
+
+					<div class="tzp-share">
+						<gl-btn>
+							<button id="tzp-copy-text" type="button">Copy times</button>
+						</gl-btn>
+						<gl-btn>
+							<button id="tzp-copy-link" type="button">Copy link</button>
+						</gl-btn>
+						<gl-btn variant="primary" class="tzp-primary">
+							<button id="tzp-ics" type="button">Download .ics</button>
+						</gl-btn>
+					</div>
+					<p class="tzp-toast" id="tzp-toast" role="status"></p>
+				</div>
+
+				<ul class="tzp-summary__cities" id="tzp-sum-cities" aria-label="Local times"></ul>
+			</section>
+		</div>
+	</main>
+</AppLayout>
+
+<script>
+	import "../../apps/time-zone-planner/main.ts";
+</script>

@@ -18,6 +18,7 @@
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@ajustinjames/glassline-components": "0.1.1",
     "@ajustinjames/glassline-tokens": "0.1.1",
     "@ajustinjames/hardline-components": "0.1.1",
     "@ajustinjames/hardline-tokens": "0.1.1",
@@ -26,6 +27,8 @@
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/inter": "^5.3.1",
     "@fontsource/jetbrains-mono": "^5.3.1",
+    "@js-temporal/polyfill": "0.5.1",
+    "@vvo/tzdb": "6.211.0",
     "astro": "^7.5.0",
     "astro-icon": "^1.2.0",
     "pdf-lib": "^1.17.1"
