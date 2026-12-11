@@ -58,7 +58,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 			</aside>
 			<div class="post__main">
 				<div class="hl-card-shell">
-					<article data-post-article>
+					<article data-post-article data-pagefind-body>
 						<header class="post__header">
 							<h1 class="post__title">{frontmatter.title}</h1>
 							<div class="post__meta">
@@ -73,7 +73,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 									<TagList tags={frontmatter.tags} />
 								</div>
 							)}
-							<p class="post__description">{frontmatter.description}</p>
+							<p class="post__description" data-pagefind-meta="description">{frontmatter.description}</p>
 						</header>
 
 						{frontmatter.image && (

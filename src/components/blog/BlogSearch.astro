@@ -1,0 +1,122 @@
+---
+interface Props {
+	[key: string]: never;
+}
+---
+
+<div class="blog-search" id="blog-search">
+	<div class="blog-search__tools">
+		<div hidden data-search-field>
+			<hl-input label-for="post-query">
+				<input type="search" id="post-query" aria-label="Search posts" placeholder="Search posts…" />
+			</hl-input>
+		</div>
+		<a href="/subscribe/" class="eyebrow">Subscribe via RSS</a>
+	</div>
+	<p role="status" class="blog-search__status"></p>
+	<ul class="blog-search__results"></ul>
+	<template>
+		<li class="hl-card-shell hover-lift">
+			<h2 class="card-title"><a href="/blog/">Blog post</a></h2>
+			<p></p>
+		</li>
+	</template>
+</div>
+
+<script>
+	interface SearchResult {
+		data(): Promise<{ url: string; meta: { title: string; description: string } }>;
+	}
+
+	document.addEventListener("astro:page-load", () => {
+		const root = document.getElementById("blog-search");
+		if (!root) return;
+
+		const input = root.querySelector("input")!;
+		const status = root.querySelector('[role="status"]')!;
+		const results = root.querySelector("ul")!;
+		const template = root.querySelector("template")!;
+		root.querySelector<HTMLElement>("[data-search-field]")!.hidden = false;
+
+		let timer: number;
+		let revision = 0;
+		input.addEventListener("input", () => {
+			const query = input.value.trim();
+			const current = ++revision;
+			window.clearTimeout(timer);
+			root.toggleAttribute("data-searching", Boolean(query));
+			results.replaceChildren();
+			status.textContent = query ? "Searching…" : "";
+			if (!query) return;
+
+			timer = window.setTimeout(async () => {
+				try {
+					const path = "/pagefind/pagefind.js";
+					const pagefind = await import(/* @vite-ignore */ path);
+					const { results: matches }: { results: SearchResult[] } = await pagefind.search(query);
+					if (current !== revision) return;
+					const posts = await Promise.all(matches.map((match) => match.data()));
+					if (current !== revision) return;
+
+					status.textContent = posts.length
+						? `${posts.length} ${posts.length === 1 ? "post" : "posts"} found`
+						: "No posts found. Try another search.";
+					for (const post of posts) {
+						const card = document.importNode(template.content, true);
+						const link = card.querySelector("a")!;
+						link.href = post.url;
+						link.textContent = post.meta.title;
+						card.querySelector("p")!.textContent = post.meta.description;
+						results.append(card);
+					}
+				} catch {
+					if (current !== revision) return;
+					root.removeAttribute("data-searching");
+					status.textContent = "Search is unavailable. Browse the archive below.";
+				}
+			}, 200);
+		});
+	});
+</script>
+
+<style>
+	.blog-search {
+		margin-bottom: 1.5rem;
+	}
+
+	.blog-search__tools {
+		display: flex;
+		align-items: center;
+		flex-wrap: wrap;
+		gap: 1rem;
+	}
+
+	.blog-search__tools > div {
+		flex: 1 1 18rem;
+		min-width: 0;
+	}
+
+	.blog-search input {
+		width: 100%;
+		padding: 0.75rem;
+	}
+
+	.blog-search a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	.blog-search__status:not(:empty) {
+		margin-block: 1rem;
+	}
+
+	.blog-search__results {
+		display: grid;
+		gap: 1.5rem;
+	}
+
+	.blog-search__results p {
+		margin-top: 0.5rem;
+		color: var(--hl-alias-text-muted);
+	}
+</style>

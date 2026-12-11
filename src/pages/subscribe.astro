@@ -1,0 +1,96 @@
+---
+import Section from "../components/Section.astro";
+import { feeds } from "../data/site";
+import Layout from "../layouts/Layout.astro";
+
+const description = "Follow Aaron James’s posts, notes, and links in your RSS reader.";
+---
+
+<Layout title="Subscribe via RSS" description={description}>
+	<Section eyebrow="Subscribe" title="Follow via RSS" as="h1" width="narrow"
+		description="An RSS reader brings new updates from the sites you choose into one inbox. You see every update in order, without an algorithm deciding what makes the cut.">
+		<p>Copy a feed URL and paste it into your reader. Choose Everything for all three feeds in one.</p>
+		<ul class="feeds hl-card-shell">
+			{feeds.map(({ label, href }) => (
+				<li class="feeds__row">
+					<div>
+						<h2 class="eyebrow">{label}</h2>
+						<a href={href} data-astro-reload>{new URL(href, Astro.site).href}</a>
+					</div>
+					<hl-btn hidden>
+						<button type="button" aria-label={`Copy URL for ${label}`}>Copy URL</button>
+					</hl-btn>
+				</li>
+			))}
+		</ul>
+		<p class="feeds__status" role="status"></p>
+
+		<h2 class="card-title">Need a reader?</h2>
+		<ul class="readers">
+			<li><a href="https://netnewswire.com/">NetNewsWire</a> — a free reader for Mac, iPhone, and iPad.</li>
+			<li><a href="https://feedbin.com/">Feedbin</a> — a hosted reader you can use in a browser.</li>
+			<li><a href="https://miniflux.app/">Miniflux</a> — a minimalist reader you can host yourself.</li>
+		</ul>
+	</Section>
+</Layout>
+
+<script>
+	document.addEventListener("astro:page-load", () => {
+		const status = document.querySelector(".feeds__status");
+		if (!status || !navigator.clipboard) return;
+		for (const row of document.querySelectorAll(".feeds__row")) {
+			const link = row.querySelector("a")!;
+			const label = row.querySelector("h2")!.textContent;
+			row.querySelector<HTMLElement>("hl-btn")!.hidden = false;
+			row.querySelector("button")!.addEventListener("click", async () => {
+				try {
+					await navigator.clipboard.writeText(link.textContent);
+					status.textContent = `${label} feed URL copied.`;
+				} catch {
+					status.textContent = "Couldn’t copy automatically. Select the feed URL and copy it manually.";
+				}
+			});
+		}
+	});
+</script>
+
+<style>
+	.feeds {
+		margin-top: 1rem;
+		padding-block: 0;
+	}
+
+	.feeds__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.75rem;
+		padding-block: 1.25rem;
+		overflow-wrap: anywhere;
+	}
+
+	.feeds__row + .feeds__row {
+		border-top: 1px solid var(--hl-alias-surface-border);
+	}
+
+	.feeds__status {
+		min-height: 1.5em;
+		margin-block: 0.75rem 1rem;
+	}
+
+	.readers {
+		display: grid;
+		gap: 0.5rem;
+		margin-top: 0.75rem;
+	}
+
+	a {
+		text-decoration: underline;
+		text-underline-offset: 0.2em;
+	}
+
+	a:hover {
+		text-decoration-color: var(--hl-alias-action-bg-primary);
+	}
+</style>

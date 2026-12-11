@@ -3,6 +3,7 @@ import "../styles/global.css";
 import { ClientRouter } from "astro:transitions";
 import SkipLink from "../components/SkipLink.astro";
 import ThemeScript from "../components/ThemeScript.astro";
+import { feeds } from "../data/site";
 import { socialLinks } from "../data/social-links";
 import Footer from "./Footer.astro";
 import Header from "./Header.astro";
@@ -47,10 +48,9 @@ const personSchema = isHomePage
 		<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 		<link rel="manifest" href="/manifest.webmanifest" />
 		<link rel="canonical" href={canonicalUrl} />
-		<link rel="alternate" type="application/rss+xml" title="Aaron James — All Updates" href="/feed.xml" />
-		<link rel="alternate" type="application/rss+xml" title="Aaron James — Blog" href="/rss.xml" />
-		<link rel="alternate" type="application/rss+xml" title="Aaron James — Notes" href="/notes/rss.xml" />
-		<link rel="alternate" type="application/rss+xml" title="Aaron James — Links" href="/links/rss.xml" />
+		{feeds.map(({ label, href }) => (
+			<link rel="alternate" type="application/rss+xml" title={`Aaron James — ${label}`} href={href} />
+		))}
 		<ClientRouter />
 		<title>{title}</title>
 		<meta name="description" content={description} />

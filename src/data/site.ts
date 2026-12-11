@@ -6,3 +6,10 @@ export const homeDescription =
 
 export const blogDescription =
 	"Thoughts on software development, technology, gaming, and more.";
+
+export const feeds = [
+	{ label: "Everything", href: "/feed.xml" },
+	{ label: "Posts", href: "/rss.xml" },
+	{ label: "Notes", href: "/notes/rss.xml" },
+	{ label: "Links", href: "/links/rss.xml" },
+];
