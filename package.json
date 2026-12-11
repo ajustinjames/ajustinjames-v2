@@ -11,12 +11,14 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "check": "astro check",
     "lint": "biome check .",
     "new-app": "node scripts/new-app.mjs",
     "format": "biome check --write ."
   },
   "dependencies": {
+    "@ajustinjames/glassline-tokens": "0.1.1",
     "@ajustinjames/hardline-components": "0.1.1",
     "@ajustinjames/hardline-tokens": "0.1.1",
     "@astrojs/rss": "^4.0.20",
@@ -36,6 +38,7 @@
     "@iconify-json/fa6-brands": "^1.2.6",
     "@iconify-json/fa6-solid": "^1.2.4",
     "@iconify-json/line-md": "^1.2.16",
+    "@playwright/test": "1.65.2",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2"
   }

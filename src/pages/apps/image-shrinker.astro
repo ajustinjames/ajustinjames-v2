@@ -1,0 +1,208 @@
+---
+import { Icon } from "astro-icon/components";
+import {
+	DEFAULT_SETTINGS,
+	FORMAT_NOTES,
+	FORMAT_OPTIONS,
+	PRESETS,
+	QUALITY_MAX,
+	QUALITY_MIN,
+	SIZE_OPTIONS,
+} from "../../apps/image-shrinker/core/settings";
+import { getApp } from "../../data/apps";
+import AppLayout from "../../layouts/AppLayout.astro";
+
+const app = getApp("image-shrinker");
+
+const presetOptions = [
+	...Object.entries(PRESETS).map(([value, preset]) => ({
+		value,
+		label: preset.label,
+	})),
+	{ value: "custom", label: "Custom" },
+];
+
+const hiddenDataItems = [
+	{ key: "location", label: "Location", icon: "fa6-solid:location-dot" },
+	{ key: "camera", label: "Camera", icon: "fa6-solid:camera" },
+	{ key: "serial", label: "Serial number", icon: "fa6-solid:hashtag" },
+	{ key: "date", label: "Date taken", icon: "fa6-solid:calendar" },
+];
+
+const accept =
+	"image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif";
+---
+
+<AppLayout app={app}>
+	<main id="main-content" class="shrinker" data-empty="true">
+		<div class="shrinker__backdrop" id="backdrop" aria-hidden="true"></div>
+
+		<div class="shrinker__inner">
+			<header class="shrinker__header">
+				<h1 class="shrinker__title">{app.name}</h1>
+				<p class="shrinker__deck">Make photos smaller and remove where and with what they were taken before you share them. Everything happens in this browser; nothing is uploaded.</p>
+			</header>
+
+			<div class="shrinker__layout">
+				<div class="shrinker__stage">
+					<section class="glass dropzone" id="dropzone" aria-labelledby="dropzone-title">
+						<span class="dropzone__icon" aria-hidden="true"><Icon name="fa6-solid:images" /></span>
+						<h2 class="dropzone__title" id="dropzone-title">Drop photos here</h2>
+						<p class="dropzone__formats">JPEG, PNG, WebP or HEIC</p>
+						<button class="btn btn--primary" type="button" data-action="choose">Choose Photos</button>
+						<p class="dropzone__hint">or paste from the clipboard</p>
+					</section>
+
+					<input class="visually-hidden" id="file-input" type="file" accept={accept} multiple tabindex="-1" aria-hidden="true" />
+
+					<p class="notice" id="notice" role="alert" hidden></p>
+
+					<section class="glass preview" id="preview" aria-label="Before and after" hidden>
+						<div class="compare" id="compare">
+							<img class="compare__img compare__img--before" id="before-img" alt="" />
+							<img class="compare__img compare__img--after" id="after-img" alt="" />
+							<div class="compare__handle" aria-hidden="true">
+								<span class="compare__knob"><Icon name="fa6-solid:left-right" /></span>
+							</div>
+							<span class="compare__tag compare__tag--before"><span>Original</span> <b id="before-size">–</b></span>
+							<span class="compare__tag compare__tag--after"><span>New</span> <b id="after-size">–</b></span>
+							<p class="compare__message" id="compare-message" hidden></p>
+							<input class="compare__range" id="compare-range" type="range" min="0" max="100" value="50" aria-label="Move the divider between the original and the new photo" />
+						</div>
+						<p class="preview__caption" id="preview-caption"></p>
+					</section>
+				</div>
+
+				<aside class="shrinker__side">
+					<section class="glass panel" aria-labelledby="settings-title">
+						<h2 class="panel__title" id="settings-title">Settings</h2>
+
+						<fieldset class="field">
+							<legend class="field__label">Preset</legend>
+							<div class="segmented" id="preset-control">
+								{presetOptions.map((option) => (
+									<label class="segmented__option">
+										<input type="radio" name="preset" value={option.value} checked={option.value === "email"} />
+										<span>{option.label}</span>
+									</label>
+								))}
+							</div>
+						</fieldset>
+
+						<fieldset class="field">
+							<legend class="field__label">Longest side</legend>
+							<div class="segmented" id="size-control">
+								{SIZE_OPTIONS.map((option) => (
+									<label class="segmented__option">
+										<input type="radio" name="size" value={option.value ?? "full"} checked={option.value === DEFAULT_SETTINGS.maxSide} />
+										<span>{option.label}</span>
+									</label>
+								))}
+							</div>
+						</fieldset>
+
+						<fieldset class="field">
+							<legend class="field__label">Format</legend>
+							<div class="segmented" id="format-control">
+								{FORMAT_OPTIONS.map((option) => (
+									<label class="segmented__option" data-format={option.value} hidden={option.value === "avif"}>
+										<input type="radio" name="format" value={option.value} checked={option.value === DEFAULT_SETTINGS.format} />
+										<span>{option.label}</span>
+									</label>
+								))}
+							</div>
+							<p class="field__note" id="format-note">{FORMAT_NOTES[DEFAULT_SETTINGS.format]}</p>
+						</fieldset>
+
+						<div class="field">
+							<div class="field__row">
+								<label class="field__label" for="quality">Quality</label>
+								<output class="field__value" id="quality-value" for="quality">{DEFAULT_SETTINGS.quality}</output>
+							</div>
+							<input class="slider" id="quality" type="range" min={QUALITY_MIN} max={QUALITY_MAX} step="1" value={DEFAULT_SETTINGS.quality} />
+						</div>
+
+						<div class="field field--switch">
+							<label class="switch" for="strip">
+								<span class="switch__text">Remove location and camera data</span>
+								<input class="switch__input" id="strip" type="checkbox" role="switch" aria-checked="true" checked />
+							</label>
+							<p class="field__note" id="strip-note" hidden></p>
+						</div>
+					</section>
+
+					<section class="glass panel" aria-labelledby="hidden-data-title">
+						<h2 class="panel__title" id="hidden-data-title">Hidden data in this photo</h2>
+						<p class="panel__empty" id="hidden-data-empty">Add a photo to see what it carries.</p>
+						<ul class="hidden-data" id="hidden-data" hidden>
+							{hiddenDataItems.map((item) => (
+								<li class="hidden-data__item" data-key={item.key}>
+									<span class="hidden-data__icon" aria-hidden="true"><Icon name={item.icon} /></span>
+									<span class="hidden-data__text">
+										<span class="hidden-data__label">{item.label}</span>
+										<span class="hidden-data__value" data-role="value"></span>
+									</span>
+									<span class="pill" data-role="status"></span>
+								</li>
+							))}
+						</ul>
+					</section>
+				</aside>
+			</div>
+
+			<section class="glass panel photos" id="photos" aria-labelledby="photos-title" hidden>
+				<div class="photos__head">
+					<h2 class="panel__title" id="photos-title">Photos</h2>
+					<div class="photos__actions">
+						<button class="btn btn--small" type="button" data-action="choose">Add Photos</button>
+						<button class="btn btn--small btn--quiet" type="button" id="clear">Clear</button>
+					</div>
+				</div>
+				<ul class="photo-list" id="photo-list"></ul>
+			</section>
+
+			<section class="glass total" id="total" aria-label="Total" hidden>
+				<div class="total__figures">
+					<span class="total__label">Total</span>
+					<span class="total__sizes"><span id="total-before">–</span> <span aria-hidden="true">→</span><span class="visually-hidden">to</span> <b id="total-after">–</b></span>
+					<span class="pill pill--good" id="total-saved"></span>
+				</div>
+				<button class="btn btn--primary" type="button" id="download-all">
+					<Icon name="fa6-solid:file-zipper" aria-hidden="true" />
+					<span>Download All</span>
+				</button>
+			</section>
+
+			<p class="visually-hidden" id="status" role="status"></p>
+		</div>
+
+		<div class="drop-overlay" id="drop-overlay" aria-hidden="true" hidden>
+			<span>Drop to add photos</span>
+		</div>
+
+		<template id="row-template">
+			<li class="photo-row">
+				<button class="photo-row__select" type="button" aria-pressed="false">
+					<span class="photo-row__thumb"><img alt="" /></span>
+					<span class="photo-row__main">
+						<span class="photo-row__name"></span>
+						<span class="photo-row__dims"></span>
+					</span>
+					<span class="photo-row__sizes">
+						<span class="photo-row__bytes"></span>
+						<span class="photo-row__saved"></span>
+					</span>
+					<span class="pill photo-row__meta"></span>
+				</button>
+				<button class="btn btn--icon photo-row__download" type="button" disabled>
+					<Icon name="fa6-solid:download" aria-hidden="true" />
+					<span class="visually-hidden">Download</span>
+				</button>
+			</li>
+		</template>
+	</main>
+</AppLayout>
+
+<script>
+	import "../../apps/image-shrinker/main.ts";
+</script>
