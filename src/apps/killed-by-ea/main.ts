@@ -2,11 +2,19 @@
 import "@ajustinjames/hardline-components";
 import "./style.css";
 
-import { formatPartialDate, timelineDateDetails } from "./core/dates.ts";
+import { timelineDateDetails } from "./core/dates.ts";
+import {
+	countText,
+	formatEntryAge,
+	isDefaultQueryState,
+	KIND_NAMES,
+	kindOptionText,
+	localIsoDay,
+	statusText,
+} from "./core/format.ts";
 import {
 	ALL_KINDS,
 	countByKind,
-	countTable,
 	decadesIn,
 	defaultQueryState,
 	filterEntries,
@@ -33,16 +41,6 @@ if (validationErrors.length > 0) {
 }
 
 const entries = (archive as ArchiveData).entries;
-const kindNames: Record<Kind, string> = {
-	game: "Game",
-	studio: "Studio",
-	project: "Project",
-};
-const kindPlurals: Record<Kind, string> = {
-	game: "Games",
-	studio: "Studios",
-	project: "Projects",
-};
 const searchInput = requireElement<HTMLInputElement>("#search");
 const kindSelect = requireElement<HTMLSelectElement>("#kind-filter");
 const yearSelect = requireElement<HTMLSelectElement>("#year-filter");
@@ -51,10 +49,7 @@ const resultCount = requireElement<HTMLElement>("#result-count");
 const emptyState = requireElement<HTMLElement>("#empty-state");
 const clearButton = requireElement<HTMLButtonElement>("#clear-filters");
 const countsTable = requireElement<HTMLTableElement>("#counts-table");
-const countsCaption =
-	requireElement<HTMLTableCaptionElement>("#counts-caption");
 const countsBody = requireElement<HTMLTableSectionElement>("#counts-rows");
-const countsFoot = requireElement<HTMLTableSectionElement>("#counts-total");
 const containsUnknownDate = entries.some(
 	(entry) => entry.end.precision === "unknown",
 );
@@ -86,16 +81,6 @@ function requireElement<T extends Element>(selector: string): T {
 	if (element === null)
 		throw new Error(`Killed by EA page is missing ${selector}`);
 	return element;
-}
-
-function localIsoDay(date: Date): string {
-	const month = String(date.getMonth() + 1).padStart(2, "0");
-	const day = String(date.getDate()).padStart(2, "0");
-	return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function countText(count: number, singular: string, plural: string): string {
-	return `${count} ${count === 1 ? singular : plural}`;
 }
 
 function createElement<K extends keyof HTMLElementTagNameMap>(
@@ -146,24 +131,6 @@ function updateControls(): void {
 	yearSelect.value = state.year;
 }
 
-function statusText(entry: Entry): string {
-	if (entry.reported === true) return "Reported cancelled";
-	if (entry.announced === true) {
-		if (entry.status === "merged") return "Merger announced";
-		return entry.status === "closed"
-			? "Closure announced"
-			: "Shutdown announced";
-	}
-	if (entry.status === "merged") {
-		return entry.mergedInto === undefined
-			? "Merged"
-			: `Merged into ${entry.mergedInto}`;
-	}
-	if (entry.status === "cancelled") return "Cancelled";
-	if (entry.status === "closed") return "Closed";
-	return "Ended";
-}
-
 function appendStudioLine(card: HTMLElement, game: Entry): void {
 	const studio = studioOf(game, entries);
 	if (studio === undefined) {
@@ -202,7 +169,7 @@ function createCard(entry: Entry): HTMLElement {
 
 	const label = createElement("p", "entry-label");
 	label.append(
-		createElement("span", "entry-kind", kindNames[entry.kind]),
+		createElement("span", "entry-kind", KIND_NAMES[entry.kind]),
 		createElement("span", "entry-status", statusText(entry)),
 	);
 	card.append(label, createElement("h3", "entry-title", entry.name));
@@ -216,19 +183,14 @@ function createCard(entry: Entry): HTMLElement {
 		today,
 	);
 	when.append(createElement("span", undefined, dateDetails.date));
-	if (dateDetails.ago !== undefined)
-		when.append(createElement("span", undefined, dateDetails.ago));
+	if (dateDetails.ago !== undefined) {
+		const agoSpan = createElement("span", undefined, dateDetails.ago);
+		agoSpan.dataset.ago = "";
+		when.append(agoSpan);
+	}
 	if (dateDetails.age !== undefined) {
-		const start =
-			entry.start === undefined
-				? ""
-				: `from ${formatPartialDate(entry.start)}, `;
 		when.append(
-			createElement(
-				"span",
-				undefined,
-				`${start}${dateDetails.age.toLocaleLowerCase()} old`,
-			),
+			createElement("span", undefined, formatEntryAge(entry, dateDetails.age)),
 		);
 	}
 	card.append(when);
@@ -283,10 +245,7 @@ function render(): void {
 	const counts = countByKind(available);
 	for (const option of kindSelect.options) {
 		const kind = option.value as Kind | "";
-		option.textContent =
-			kind === ""
-				? `All kinds (${countText(available.length, "entry", "entries")})`
-				: `${kindPlurals[kind]} (${countText(counts[kind], "entry", "entries")})`;
+		option.textContent = kindOptionText(kind, available.length, counts);
 	}
 
 	resultCount.textContent = countText(visible.length, "entry", "entries");
@@ -306,51 +265,27 @@ function updateCountLinks(): void {
 	}
 }
 
-function renderCounts(): void {
-	const table = countTable(entries);
-	countsCaption.textContent = `All ${table.totals.total} entries, by the year of their timeline date. A year's count includes entries dated by an announcement or report, so it counts entries, not events completed that year. Counts follow each entry's status label.`;
-	countsBody.replaceChildren();
-
-	for (const row of table.rows) {
-		const tableRow = createElement("tr");
-		const yearCell = createElement(
-			"th",
-			undefined,
-			row.year === "unknown" ? "Date unknown" : row.year,
+function refreshRelativeDates(): void {
+	for (const entry of entries) {
+		const { ago } = timelineDateDetails(
+			entry.dateBasis,
+			entry.end,
+			entry.start,
+			entry.kind !== "game",
+			today,
 		);
-		yearCell.scope = "row";
-		const yearLink = createElement(
-			"a",
-			"count-year-link",
-			yearCell.textContent ?? "",
-		);
-		yearLink.href = `?year=${row.year}`;
-		yearLink.dataset.year = row.year;
-		yearCell.replaceChildren(yearLink);
-		tableRow.append(
-			yearCell,
-			createElement("td", undefined, String(row.games)),
-			createElement("td", undefined, String(row.studiosClosed)),
-			createElement("td", undefined, String(row.studiosMerged)),
-			createElement("td", undefined, String(row.projects)),
-			createElement("td", "count-row-total", String(row.total)),
-		);
-		countsBody.append(tableRow);
+		if (ago === undefined) continue;
+		const agoSpan = document
+			.getElementById(entry.id)
+			?.querySelector<HTMLElement>("[data-ago]");
+		if (
+			agoSpan !== null &&
+			agoSpan !== undefined &&
+			agoSpan.textContent !== ago
+		) {
+			agoSpan.textContent = ago;
+		}
 	}
-
-	countsFoot.replaceChildren();
-	const totalRow = createElement("tr");
-	const totalHeading = createElement("th", undefined, "Total");
-	totalHeading.scope = "row";
-	totalRow.append(
-		totalHeading,
-		createElement("td", undefined, String(table.totals.games)),
-		createElement("td", undefined, String(table.totals.studiosClosed)),
-		createElement("td", undefined, String(table.totals.studiosMerged)),
-		createElement("td", undefined, String(table.totals.projects)),
-		createElement("td", "count-row-total", String(table.totals.total)),
-	);
-	countsFoot.append(totalRow);
 }
 
 function applyState(nextState: QueryState, writeUrl = true): void {
@@ -360,35 +295,15 @@ function applyState(nextState: QueryState, writeUrl = true): void {
 	if (writeUrl) updateUrl();
 }
 
-function populateYearSelect(): void {
-	const decadeGroup = createElement("optgroup");
-	decadeGroup.label = "Decades";
-	for (const decade of knownDecades) {
-		const option = createElement("option", undefined, decade);
-		option.value = decade;
-		decadeGroup.append(option);
-	}
-	if (decadeGroup.childElementCount > 0) yearSelect.append(decadeGroup);
-
-	const yearGroup = createElement("optgroup");
-	yearGroup.label = "Years";
-	for (const year of yearsIn(entries)) {
-		const option = createElement("option", undefined, year);
-		option.value = year;
-		yearGroup.append(option);
-	}
-	if (yearGroup.childElementCount > 0) yearSelect.append(yearGroup);
-	if (containsUnknownDate) {
-		const option = createElement("option", undefined, "Date unknown");
-		option.value = "unknown";
-		yearSelect.append(option);
-	}
+// The default unfiltered view (timeline, counts table, select options) is pre-rendered at build time.
+// Only rebuild the timeline on load when URL params select a filtered view; otherwise just refresh
+// relative ("ago") dates in place if the visitor's local date differs from the build date.
+if (isDefaultQueryState(state)) {
+	refreshRelativeDates();
+} else {
+	updateControls();
+	render();
 }
-
-populateYearSelect();
-renderCounts();
-updateControls();
-render();
 // Rewrite the URL so values the page ignored (an unknown year, say) don't stay in the address bar.
 updateUrl();
 

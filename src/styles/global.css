@@ -9,6 +9,25 @@
 @import "./reset.css";
 @import "./prose.css";
 
+/* Accessible accent text and primary button ink overrides.
+   #c23a00 on #f0f0ec is 4.72:1 (5.38:1 on #ffffff);
+   #ff6b2b on #222222 is 6.47:1 (7.07:1 on #1a1a1a);
+   #1a1a1a on #ff4f00 is 5.28:1 in both light and dark modes. */
+:root {
+	--site-accent-text: #c23a00;
+	--hl-alias-action-color-primary: #1a1a1a;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--site-accent-text: #ff6b2b;
+	}
+}
+
+[data-theme="dark"] {
+	--site-accent-text: #ff6b2b;
+}
+
 /* Site-wide styles. Components style themselves in scoped <style> blocks built
    on the hardline tokens (--hl-alias-*); this file holds the page base and the
    few classes several components share. The tokens switch with [data-theme] on
@@ -114,8 +133,34 @@ body {
 
 /* The reset (reset.css) clears border and background on every element, and
    light-DOM rules beat the components' own :host and ::slotted styles. These
-   rules put back what <hl-input> and <hl-btn> set in their shadow styles. */
+   rules put back what <hl-tag>, <hl-input>, and <hl-btn> set in their shadow
+   styles and prevent pre-upgrade layout shifts before custom elements define. */
+hl-tag {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-family: var(
+		--hl-tag-font,
+		var(--hl-alias-font-technical, "JetBrains Mono", monospace)
+	);
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: var(--hl-alias-tracking-wide, 0.05em);
+	padding: 2px 8px;
+	border-radius: 0;
+	border: 1px solid
+		var(--hl-tag-border, var(--hl-alias-surface-border, #1a1a1a));
+	color: var(--hl-tag-color, var(--hl-alias-text-main, #1a1a1a));
+	background: transparent;
+}
+
 hl-input {
+	display: flex;
+	align-items: stretch;
+	font-family: var(
+		--hl-input-font,
+		var(--hl-alias-font-ui, "Inter", system-ui, sans-serif)
+	);
 	border: var(--hl-alias-surface-border-width, 1px) solid
 		var(--hl-input-border, var(--hl-alias-surface-border, #1a1a1a));
 	background: var(--hl-input-bg, var(--hl-alias-surface-bg-alt, #f0f0ec));
@@ -136,6 +181,69 @@ hl-input[state="success"] {
 		var(--hl-alias-status-success, #1a6b1a)
 	);
 }
+hl-input > [slot="label"] {
+	display: flex;
+	align-items: center;
+	white-space: nowrap;
+	font-family: var(--hl-alias-font-technical, "JetBrains Mono", monospace);
+	font-size: var(--hl-alias-font-size-label, 11px);
+	letter-spacing: var(--hl-alias-tracking-wide, 0.05em);
+	text-transform: uppercase;
+	color: var(--hl-alias-text-muted, #666666);
+	padding: 0 var(--hl-alias-space-2, 8px);
+	border-right: 1px solid
+		var(--hl-input-border, var(--hl-alias-surface-border, #1a1a1a));
+	background: var(--hl-alias-surface-bg-alt, #f0f0ec);
+	align-self: stretch;
+}
+hl-input > input,
+hl-input > textarea {
+	width: 100%;
+	background: transparent;
+	border: none;
+	outline: none;
+	font-family: var(
+		--hl-input-font,
+		var(--hl-alias-font-ui, "Inter", system-ui, sans-serif)
+	);
+	font-size: var(--hl-input-font-size, 14px);
+	color: var(--hl-input-text, var(--hl-alias-text-main, #1a1a1a));
+	padding: var(--hl-input-padding, var(--hl-alias-input-padding, 8px));
+}
+
+hl-btn:not(:defined) {
+	display: inline-block;
+	--hl-btn-bg: var(--hl-alias-action-bg, #ffffff);
+	--hl-btn-color: var(--hl-alias-action-color, #1a1a1a);
+	--hl-btn-border-color: var(--hl-alias-action-border, #1a1a1a);
+	--hl-btn-border-style: solid;
+	--hl-btn-shadow: var(--hl-alias-shadow-1, 2px 2px 0px #000000);
+	--hl-btn-padding-x: var(--hl-alias-action-padding-x, 16px);
+	--hl-btn-padding-y: var(--hl-alias-action-padding-y, 12px);
+	--hl-btn-font-size: var(--hl-alias-font-size-btn, 12px);
+}
+hl-btn:not(:defined)[variant="primary"] {
+	--hl-btn-bg: var(--hl-alias-action-bg-primary, #ff4f00);
+	--hl-btn-color: var(--hl-alias-action-color-primary, #1a1a1a);
+	--hl-btn-border-color: var(--hl-alias-action-bg-primary, #ff4f00);
+	--hl-btn-border-style: solid;
+	--hl-btn-shadow: var(
+		--hl-alias-action-shadow-primary,
+		var(--hl-alias-shadow-1, 2px 2px 0px #000000)
+	);
+}
+hl-btn:not(:defined)[variant="ghost"] {
+	--hl-btn-bg: transparent;
+	--hl-btn-shadow: none;
+	--hl-btn-border-style: dashed;
+	--hl-btn-color: var(--hl-alias-action-color, #1a1a1a);
+	--hl-btn-border-color: var(--hl-alias-action-border, #1a1a1a);
+}
+hl-btn:not(:defined)[size="sm"] {
+	--hl-btn-padding-x: var(--hl-alias-action-padding-x-sm, 12px);
+	--hl-btn-padding-y: var(--hl-alias-action-padding-y-sm, 4px);
+	--hl-btn-font-size: var(--hl-alias-font-size-btn-sm, 10px);
+}
 
 hl-btn > button,
 hl-btn > a {
@@ -144,10 +252,11 @@ hl-btn > a {
 	font-weight: var(--hl-alias-font-weight-bold, 600);
 	text-transform: uppercase;
 	border-radius: 0;
-	border: 1px solid var(--hl-btn-border-color, #1a1a1a);
+	border: 1px solid
+		var(--hl-btn-border-color, var(--hl-alias-action-border, #1a1a1a));
 	border-style: var(--hl-btn-border-style, solid);
-	background: var(--hl-btn-bg, #ffffff);
-	color: var(--hl-btn-color, #1a1a1a);
+	background: var(--hl-btn-bg, var(--hl-alias-action-bg, #ffffff));
+	color: var(--hl-btn-color, var(--hl-alias-action-color, #1a1a1a));
 	padding: var(--hl-btn-padding-y, 12px) var(--hl-btn-padding-x, 16px);
 	box-shadow: var(--hl-btn-shadow);
 	cursor: pointer;

@@ -5,8 +5,9 @@ interface Props {
 ---
 
 <div class="blog-search" id="blog-search">
+	<noscript><style is:inline>[data-search-field] { display: none; }</style></noscript>
 	<div class="blog-search__tools">
-		<div hidden data-search-field>
+		<div data-search-field>
 			<hl-input label-for="post-query">
 				<input type="search" id="post-query" aria-label="Search posts" placeholder="Search posts…" />
 			</hl-input>
@@ -36,7 +37,6 @@ interface Props {
 		const status = root.querySelector('[role="status"]')!;
 		const results = root.querySelector("ul")!;
 		const template = root.querySelector("template")!;
-		root.querySelector<HTMLElement>("[data-search-field]")!.hidden = false;
 
 		let timer: number;
 		let revision = 0;
@@ -96,9 +96,15 @@ interface Props {
 		min-width: 0;
 	}
 
+	.blog-search hl-input {
+		display: flex;
+		align-items: stretch;
+	}
+
 	.blog-search input {
 		width: 100%;
 		padding: 0.75rem;
+		font-size: var(--hl-input-font-size, 14px);
 	}
 
 	.blog-search a {

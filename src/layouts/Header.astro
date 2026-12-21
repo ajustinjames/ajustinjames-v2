@@ -22,6 +22,8 @@ const navLinks = [
 				<img
 					src="/ajlogo.svg"
 					alt=""
+					width="32"
+					height="32"
 					class="site-header__logo"
 					aria-hidden="true"
 				/>
@@ -127,7 +129,7 @@ const navLinks = [
 	}
 
 	.site-header__link[aria-current="page"] {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text);
 		text-decoration: underline;
 		text-decoration-color: var(--hl-alias-action-bg-primary);
 		text-decoration-thickness: 2px;
@@ -146,7 +148,7 @@ const navLinks = [
 	.site-header__home:hover,
 	.site-header__link:hover,
 	.site-header__theme:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text);
 	}
 
 	.site-header__sun {

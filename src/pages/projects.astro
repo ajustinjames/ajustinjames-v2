@@ -14,7 +14,7 @@ const statusLabels = {
 <Layout title="Projects" description="A showcase of personal projects and side apps by Aaron James.">
 	<Section eyebrow="Projects" title="Projects" description="Things I've built" as="h1" width="narrow">
 		<ul class="card-grid">
-			{projects.map((project) => (
+			{projects.map((project, index) => (
 				<li class="hl-card-shell hover-lift">
 					{project.screenshot && (
 						<div class="project__shot">
@@ -23,6 +23,8 @@ const statusLabels = {
 								alt={`Screenshot of ${project.name}`}
 								widths={[400, 800]}
 								sizes="(min-width: 768px) 400px, 100vw"
+								loading={index === 0 ? "eager" : "lazy"}
+								fetchpriority={index === 0 ? "high" : undefined}
 							/>
 						</div>
 					)}
@@ -50,7 +52,9 @@ const statusLabels = {
 
 <style>
 	.project__shot :global(img) {
+		display: block;
 		width: 100%;
+		height: auto;
 		margin-bottom: 1rem;
 		border: 1px solid var(--hl-alias-surface-border);
 	}
@@ -93,7 +97,7 @@ const statusLabels = {
 	}
 
 	.project__live {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.project__live:hover {
@@ -105,6 +109,6 @@ const statusLabels = {
 	}
 
 	.project__repo:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 </style>

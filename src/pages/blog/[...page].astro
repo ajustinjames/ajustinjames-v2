@@ -79,6 +79,7 @@ function formatDate(date: Date): string {
 									description={entry.description ?? ''}
 									pubDate={entry.date}
 									tags={entry.tags}
+									headingLevel="h2"
 								/>
 							</div>
 						)}
@@ -173,12 +174,12 @@ function formatDate(date: Date): string {
 	}
 
 	.filters__button:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.filters__button[aria-pressed="true"] {
 		border-color: var(--hl-alias-action-bg-primary);
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -215,7 +216,7 @@ function formatDate(date: Date): string {
 	}
 
 	.stream__permalink:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.stream__note {
@@ -240,7 +241,7 @@ function formatDate(date: Date): string {
 	}
 
 	.stream__title a:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.stream__description {
@@ -265,7 +266,7 @@ function formatDate(date: Date): string {
 	}
 
 	.pagination__link:hover {
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.pagination__disabled {

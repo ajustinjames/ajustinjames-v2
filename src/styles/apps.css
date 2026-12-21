@@ -11,6 +11,21 @@
 @import "@fontsource/inter/600.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
+:root {
+	--site-accent-text: #c23a00;
+	--hl-alias-action-color-primary: #1a1a1a;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--site-accent-text: #ff6b2b;
+	}
+}
+
+[data-theme="dark"] {
+	--site-accent-text: #ff6b2b;
+}
+
 .site-chrome {
 	background-color: var(--hl-alias-surface-bg-alt);
 	color: var(--hl-alias-text-main);

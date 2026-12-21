@@ -10,18 +10,23 @@ const description = "Follow Aaron James’s posts, notes, and links in your RSS 
 	<Section eyebrow="Subscribe" title="Follow via RSS" as="h1" width="narrow"
 		description="An RSS reader brings new updates from the sites you choose into one inbox. You see every update in order, without an algorithm deciding what makes the cut.">
 		<p>Copy a feed URL and paste it into your reader. Choose Everything for all three feeds in one.</p>
+		<noscript><style is:inline>.feeds__copy { display: none; }</style></noscript>
 		<ul class="feeds hl-card-shell">
-			{feeds.map(({ label, href }) => (
-				<li class="feeds__row">
-					<div>
-						<h2 class="eyebrow">{label}</h2>
-						<a href={href} data-astro-reload>{new URL(href, Astro.site).href}</a>
-					</div>
-					<hl-btn hidden>
-						<button type="button" aria-label={`Copy URL for ${label}`}>Copy URL</button>
-					</hl-btn>
-				</li>
-			))}
+			{feeds.map(({ label, href }) => {
+				const fullUrl = new URL(href, Astro.site).href;
+				return (
+					<li class="feeds__row">
+						<div class="feeds__info">
+							<h2 class="eyebrow">{label}</h2>
+							<a href={href} data-astro-reload>{label} RSS feed</a>
+							<code class="feeds__url">{fullUrl}</code>
+						</div>
+						<hl-btn class="feeds__copy">
+							<button type="button" data-feed-url={fullUrl} aria-label={`Copy URL for ${label}`}>Copy URL</button>
+						</hl-btn>
+					</li>
+				);
+			})}
 		</ul>
 		<p class="feeds__status" role="status"></p>
 
@@ -37,14 +42,21 @@ const description = "Follow Aaron James’s posts, notes, and links in your RSS 
 <script>
 	document.addEventListener("astro:page-load", () => {
 		const status = document.querySelector(".feeds__status");
-		if (!status || !navigator.clipboard) return;
+		if (!status) return;
+		if (!navigator.clipboard) {
+			for (const copy of document.querySelectorAll<HTMLElement>(".feeds__copy")) {
+				copy.hidden = true;
+			}
+			return;
+		}
 		for (const row of document.querySelectorAll(".feeds__row")) {
-			const link = row.querySelector("a")!;
-			const label = row.querySelector("h2")!.textContent;
-			row.querySelector<HTMLElement>("hl-btn")!.hidden = false;
-			row.querySelector("button")!.addEventListener("click", async () => {
+			const button = row.querySelector<HTMLButtonElement>("button[data-feed-url]");
+			const label = row.querySelector("h2")?.textContent;
+			if (!button || !label) continue;
+			const url = button.dataset.feedUrl ?? "";
+			button.addEventListener("click", async () => {
 				try {
-					await navigator.clipboard.writeText(link.textContent);
+					await navigator.clipboard.writeText(url);
 					status.textContent = `${label} feed URL copied.`;
 				} catch {
 					status.textContent = "Couldn’t copy automatically. Select the feed URL and copy it manually.";
@@ -72,6 +84,24 @@ const description = "Follow Aaron James’s posts, notes, and links in your RSS 
 
 	.feeds__row + .feeds__row {
 		border-top: 1px solid var(--hl-alias-surface-border);
+	}
+
+	.feeds__info {
+		display: grid;
+		gap: 0.25rem;
+		min-width: 0;
+	}
+
+	.feeds__url {
+		font-family: var(--hl-alias-font-technical);
+		font-size: 0.875rem;
+		line-height: 1.25rem;
+		color: var(--hl-alias-text-muted);
+	}
+
+	.feeds__copy {
+		display: inline-block;
+		flex-shrink: 0;
 	}
 
 	.feeds__status {

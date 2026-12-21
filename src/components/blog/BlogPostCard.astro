@@ -7,8 +7,9 @@ interface Props {
 	url: string;
 	pubDate: Date;
 	tags?: string[];
+	headingLevel?: 'h2' | 'h3';
 }
-const { title, description, url, pubDate, tags } = Astro.props;
+const { title, description, url, pubDate, tags, headingLevel: Heading = 'h3' } = Astro.props;
 const formattedDate = new Intl.DateTimeFormat('en-US', {
 	year: 'numeric',
 	month: 'long',
@@ -22,9 +23,9 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 		{formattedDate}
 	</time>
 
-	<h3 class="card-title post-card__title">
+	<Heading class="card-title post-card__title">
 		<a href={url}>{title}</a>
-	</h3>
+	</Heading>
 
 	<p class="post-card__description">{description}</p>
 
@@ -82,7 +83,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 		margin-top: 1rem;
 		font-size: 0.875rem;
 		line-height: 1.25rem;
-		color: var(--hl-alias-action-bg-primary);
+		color: var(--site-accent-text, #c23a00);
 	}
 
 	.post-card__more svg {
@@ -94,7 +95,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 
 	@media (hover: hover) {
 		.post-card:hover .post-card__title {
-			color: var(--hl-alias-action-bg-primary);
+			color: var(--site-accent-text, #c23a00);
 		}
 
 		.post-card:hover .post-card__more span {
