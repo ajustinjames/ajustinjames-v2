@@ -193,6 +193,23 @@ select {
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 0.5rem 0.75rem;
+	width: 100%;
+}
+
+/* The label and select only just fit side by side on a phone, so a slightly
+   wider fallback font would wrap them and shift the page. Always stack them. */
+.currency-control label {
+	flex-basis: 100%;
+}
+
+@media (min-width: 40rem) {
+	.currency-control {
+		width: auto;
+	}
+
+	.currency-control label {
+		flex-basis: auto;
+	}
 }
 
 .currency-control hl-select {
