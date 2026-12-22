@@ -220,22 +220,6 @@ select {
 	min-height: 42px;
 }
 
-/* Match hl-select's upgraded box model before the custom element defines to avoid CLS. */
-.currency-control hl-select:not(:defined) {
-	display: flex;
-	align-items: stretch;
-	border: 1px solid var(--hl-alias-surface-border, #1a1a1a);
-	background: var(--hl-alias-surface-bg-alt, #f0f0ec);
-}
-
-.currency-control hl-select:not(:defined) select {
-	width: 100%;
-	padding: var(--hl-alias-input-padding, 8px);
-	border: 0;
-	background: transparent;
-	color: var(--hl-alias-text-main, #1a1a1a);
-}
-
 .text-button {
 	min-height: 44px;
 	padding: 0;

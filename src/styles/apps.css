@@ -6,6 +6,8 @@
    from its main.ts. */
 @import "@ajustinjames/hardline-tokens/css";
 @import "@ajustinjames/hardline-tokens/css-dark";
+/* Sizes hl-* elements before their JavaScript loads, so the page doesn't shift. */
+@import "@ajustinjames/hardline-components/first-paint.css";
 
 @import "@fontsource/inter/400.css";
 @import "@fontsource/inter/600.css";

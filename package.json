@@ -18,9 +18,9 @@
     "format": "biome check --write ."
   },
   "dependencies": {
-    "@ajustinjames/glassline-tokens": "0.1.1",
-    "@ajustinjames/hardline-components": "0.1.1",
-    "@ajustinjames/hardline-tokens": "0.1.1",
+    "@ajustinjames/glassline-tokens": "0.2.0",
+    "@ajustinjames/hardline-components": "0.2.0",
+    "@ajustinjames/hardline-tokens": "0.2.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@fontsource-variable/inter": "^5.3.1",
