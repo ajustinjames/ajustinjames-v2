@@ -32,6 +32,7 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "2.6.9",
     "@iconify-json/devicon": "^1.2.90",
     "@iconify-json/devicon-plain": "^1.2.81",

@@ -31,7 +31,7 @@ body {
 	margin: 0;
 	background: var(--paper);
 	color: var(--ink);
-	font-family: "Inter Variable", Inter, system-ui, sans-serif;
+	font-family: "Inter Variable", Inter, "Inter Fallback", system-ui, sans-serif;
 	font-size: 1rem;
 	line-height: 1.55;
 }
@@ -217,7 +217,6 @@ select {
 	border: 0;
 	background: transparent;
 	color: var(--hl-alias-text-main, #1a1a1a);
-	font-size: 13px;
 }
 
 .text-button {

@@ -1,28 +1,6 @@
 @import "@ajustinjames/hardline-tokens/css";
 @import "@ajustinjames/hardline-tokens/css-dark";
 
-@font-face {
-	font-family: "Inter Fallback";
-	font-weight: 400;
-	font-style: normal;
-	src: local("Arial"), local("Liberation Sans");
-	ascent-override: 90.49%;
-	descent-override: 22.56%;
-	line-gap-override: 0%;
-	size-adjust: 107%;
-}
-
-@font-face {
-	font-family: "Inter Fallback";
-	font-weight: 600 900;
-	font-style: normal;
-	src: local("Arial Bold"), local("Liberation Sans Bold");
-	ascent-override: 94.98%;
-	descent-override: 23.65%;
-	line-gap-override: 0%;
-	size-adjust: 102%;
-}
-
 :root {
 	--paper: var(--hl-alias-surface-bg-alt, #f0f0ec);
 	--paper-raised: var(--hl-alias-surface-bg, #ffffff);

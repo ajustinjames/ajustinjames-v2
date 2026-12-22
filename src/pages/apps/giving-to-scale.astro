@@ -25,7 +25,9 @@ const app = getApp("giving-to-scale");
 	        <label for="fortune">a fortune of <span class="visually-hidden currency-name">in US dollars</span></label>
 	        <input id="fortune" name="fortune" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="240B" aria-describedby="fortune-error" aria-invalid="false" />
 	        <span class="field-error" id="fortune-error"></span>
-	      </span><span class="sentence-fragment">.</span>{" "}
+	      </span><span class="sentence-fragment">.</span>
+	      {/* Inter always wraps here; the break keeps the fallback font from fitting it on one line and shifting the page. */}
+	      <br />
 	      <span class="amount-part">
 	        <label for="unit"><span id="unit-label-text">My net worth is</span> <span class="visually-hidden currency-name">in US dollars</span></label>
 	        <input id="unit" name="unit" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="85K" aria-describedby="unit-error" aria-invalid="false" />

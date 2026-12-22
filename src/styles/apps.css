@@ -11,6 +11,30 @@
 @import "@fontsource/inter/600.css";
 @import "@fontsource/jetbrains-mono/400.css";
 
+/* Arial sized to match Inter, so text doesn't reflow when the web font loads.
+   List it right after Inter in an app's font-family. */
+@font-face {
+	font-family: "Inter Fallback";
+	font-weight: 400;
+	font-style: normal;
+	src: local("Arial"), local("Liberation Sans");
+	ascent-override: 90.49%;
+	descent-override: 22.56%;
+	line-gap-override: 0%;
+	size-adjust: 107%;
+}
+
+@font-face {
+	font-family: "Inter Fallback";
+	font-weight: 600 900;
+	font-style: normal;
+	src: local("Arial Bold"), local("Liberation Sans Bold");
+	ascent-override: 94.98%;
+	descent-override: 23.65%;
+	line-gap-override: 0%;
+	size-adjust: 102%;
+}
+
 :root {
 	--site-accent-text: #c23a00;
 	--hl-alias-action-color-primary: #1a1a1a;
