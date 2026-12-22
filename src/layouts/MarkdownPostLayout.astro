@@ -83,6 +83,8 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 									alt={frontmatter.image.alt}
 									widths={[400, 800, 1200]}
 									sizes="(max-width: 640px) 400px, (max-width: 1024px) 800px, 1200px"
+									loading="eager"
+									fetchpriority="high"
 								/>
 							</div>
 						)}
@@ -204,7 +206,7 @@ const formattedDate = new Intl.DateTimeFormat('en-US', {
 
 	@media (hover: hover) {
 		.post-nav__link:hover .post-nav__title {
-			color: var(--hl-alias-action-bg-primary);
+			color: var(--site-accent-text);
 		}
 	}
 

@@ -100,7 +100,7 @@ body {
 }
 
 .sig-tab[aria-pressed="true"] {
-	color: var(--hl-global-color-accent, #ff4f00);
+	color: var(--site-accent-text, #c23a00);
 }
 
 .brand-name,
@@ -278,6 +278,10 @@ code.token {
 	font-weight: 600;
 }
 
+.preview-panel > .panel-label {
+	width: min(100%, 392px);
+}
+
 .settings-header .panel-label {
 	margin: 0;
 	padding: 0;
@@ -318,16 +322,17 @@ code.token {
 
 .required,
 .thermal-warn {
-	color: var(--hl-global-color-accent, #ff4f00);
+	color: var(--site-accent-text, #c23a00);
 }
 
 .field-counter {
 	color: var(--hl-alias-text-muted, #666666);
 	font-size: 10px;
+	line-height: 1;
 }
 
 .field-meta-row {
-	min-height: 14px;
+	min-height: 16px;
 	margin-bottom: var(--hl-alias-space-1, 4px);
 	display: flex;
 	align-items: center;
@@ -407,7 +412,7 @@ code.token {
 	display: inline-grid;
 	place-items: center;
 	border: 1px solid var(--hl-global-color-accent, #ff4f00);
-	color: var(--hl-global-color-accent, #ff4f00);
+	color: var(--site-accent-text, #c23a00);
 	font-size: 20px;
 	line-height: 1;
 }
@@ -496,7 +501,7 @@ code.token {
 }
 
 .thermal-warn {
-	--hl-error-message-color: var(--hl-global-color-accent, #ff4f00);
+	--hl-error-message-color: var(--site-accent-text, #c23a00);
 }
 
 .page-size-row {

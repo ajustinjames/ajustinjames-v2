@@ -6,8 +6,30 @@
 @import "@fontsource/jetbrains-mono/400.css";
 @import "@fontsource/jetbrains-mono/600.css";
 
+/* Sizes hl-* elements before their JavaScript loads. Keep it above the reset:
+   its layer has to lose to the reset, as the loaded components' styles do. */
+@import "@ajustinjames/hardline-components/first-paint.css";
 @import "./reset.css";
 @import "./prose.css";
+
+/* Accessible accent text and primary button ink overrides.
+   #c23a00 on #f0f0ec is 4.71:1 (5.39:1 on #ffffff);
+   #ff6b2b on #222222 is 5.60:1 (6.12:1 on #1a1a1a);
+   #1a1a1a on #ff4f00 is 5.28:1 in both light and dark modes. */
+:root {
+	--site-accent-text: #c23a00;
+	--hl-alias-action-color-primary: #1a1a1a;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root:not([data-theme="light"]) {
+		--site-accent-text: #ff6b2b;
+	}
+}
+
+[data-theme="dark"] {
+	--site-accent-text: #ff6b2b;
+}
 
 /* Site-wide styles. Components style themselves in scoped <style> blocks built
    on the hardline tokens (--hl-alias-*); this file holds the page base and the
@@ -114,7 +136,14 @@ body {
 
 /* The reset (reset.css) clears border and background on every element, and
    light-DOM rules beat the components' own :host and ::slotted styles. These
-   rules put back what <hl-input> and <hl-btn> set in their shadow styles. */
+   rules put back what <hl-tag>, <hl-input>, and <hl-btn> set in their shadow
+   styles. */
+hl-tag {
+	padding: 2px 8px;
+	border: 1px solid
+		var(--hl-tag-border, var(--hl-alias-surface-border, #1a1a1a));
+}
+
 hl-input {
 	border: var(--hl-alias-surface-border-width, 1px) solid
 		var(--hl-input-border, var(--hl-alias-surface-border, #1a1a1a));
@@ -135,6 +164,21 @@ hl-input[state="success"] {
 		--hl-input-border-success,
 		var(--hl-alias-status-success, #1a6b1a)
 	);
+}
+hl-input > [slot="label"] {
+	padding: 0 var(--hl-alias-space-2, 8px);
+	border-right: 1px solid
+		var(--hl-input-border, var(--hl-alias-surface-border, #1a1a1a));
+}
+hl-input > input,
+hl-input > textarea {
+	font-family: var(
+		--hl-input-font,
+		var(--hl-alias-font-ui, "Inter", system-ui, sans-serif)
+	);
+	font-size: var(--hl-input-font-size, 14px);
+	color: var(--hl-input-text, var(--hl-alias-text-main, #1a1a1a));
+	padding: var(--hl-input-padding, var(--hl-alias-input-padding, 8px));
 }
 
 hl-btn > button,

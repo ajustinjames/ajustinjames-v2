@@ -82,11 +82,15 @@ const turnstileSiteKey: string = import.meta.env.TURNSTILE_SITE_KEY;
 	}
 </style>
 
-<script
-	src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-	async
-	defer
-	is:inline></script>
+{
+	turnstileSiteKey && (
+		<script
+			src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+			async
+			defer
+			is:inline></script>
+	)
+}
 
 <script define:vars={{ contactFormUrl }} is:inline>
 	const form = document.getElementById("contact-form");
